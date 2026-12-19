@@ -1,6 +1,6 @@
 // Offline-cache til Palle Panik. Siden hentes fra nettet, når der er forbindelse (så man altid får den nyeste
 // version), ellers bruges den gemte kopi. VERSION skiftes automatisk af tools/splice.py ved hver bygning.
-const VERSION = "pp-20261219050508";
+const VERSION = "pp-20261219060554";
 const FILES = ["./", "index.html", "manifest.webmanifest", "icon.svg", "icon-192.png", "icon-512.png",
   "fonts/bricolage-grotesque-latin.woff2", "fonts/dm-sans-latin.woff2"];
 self.addEventListener("install", e => {
