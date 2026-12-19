@@ -1,0 +1,1167 @@
+<!doctype html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#16132B">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Palle Panik">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0}[hidden]{display:none!important}</style>
+</head>
+<body>
+<title>Palle Panik – gæt, grimasser og grin</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='431 46 128 156'%3E%3Crect x='485' y='58' width='20' height='16' rx='4' fill='%232FD08A'/%3E%3Ccircle cx='495' cy='138' r='62' fill='%232FD08A'/%3E%3Ccircle cx='495' cy='138' r='50' fill='%23F8F5FF'/%3E%3Ccircle cx='476' cy='128' r='11' fill='%2316132B'/%3E%3Ccircle cx='514' cy='128' r='11' fill='%2316132B'/%3E%3Cpath d='M472 164 Q480 154 488 164 Q496 174 504 164 Q512 154 520 164' fill='none' stroke='%2316132B' stroke-width='6' stroke-linecap='round'/%3E%3C/svg%3E">
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* skrifttyperne ligger i mappen fonts, så spillet ikke henter noget fra Google og også virker uden internet */
+@font-face{font-family:"Bricolage Grotesque";src:url("fonts/bricolage-grotesque-latin.woff2") format("woff2");font-weight:200 800;font-display:swap}
+@font-face{font-family:"DM Sans";src:url("fonts/dm-sans-latin.woff2") format("woff2");font-weight:100 1000;font-display:swap}
+/* Layout: one dark "game night" world. Home = grid of colored deck tiles; play = full-screen card in the deck's color. */
+:root{
+  --ink:#16132B; --ink-2:#221E3F; --ink-3:#2E2953;
+  --paper:#F8F5FF; --muted:#ABA4CF;
+  --yes:#2FD08A; --pass:#FF8B3D; --warn:#FF5470;
+  --display:"Bricolage Grotesque", "Arial Black", system-ui, sans-serif;
+  --body:"DM Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  color-scheme:dark;
+}
+html,body{height:100%}
+body{background:var(--ink);color:var(--paper);font-family:var(--body);font-size:1rem;line-height:1.45;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,textarea:focus-visible{outline:3px solid var(--paper);outline-offset:3px}
+
+.wrap{max-width:980px;margin:0 auto;padding-block:22px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:18px}
+header{display:flex;flex-direction:column;gap:10px}
+.logo{font-family:var(--display);font-weight:800;font-size:8vw;font-size:clamp(2.3rem,8vw,4.2rem);line-height:.9;letter-spacing:-.03em;margin:0;text-wrap:balance}
+.logo .mark{display:inline-block;width:1.25em;height:.95em;vertical-align:-.12em;margin-right:.12em;animation:panik 4s ease-in-out infinite}
+@keyframes panik{0%,82%,100%{transform:rotate(0)}85%{transform:rotate(-9deg)}88%{transform:rotate(8deg)}91%{transform:rotate(-6deg)}94%{transform:rotate(4deg)}}
+.tagline{font-family:var(--display);font-weight:700;font-size:3.2vw;font-size:clamp(1.05rem,3.2vw,1.5rem);color:var(--pass);margin:.5em 0 0;letter-spacing:.01em}
+.logo span{display:inline-block;background:var(--yes);color:var(--ink);padding:0 .14em;border-radius:.12em;transform:rotate(-3deg)}
+.lead{color:var(--muted);max-width:60ch;margin:0}
+
+.settings{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.label{font-size:.78rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);font-weight:700;margin-right:4px}
+.chip{background:var(--ink-2);border:1.5px solid var(--ink-3);border-radius:999px;padding:7px 16px;font-weight:700;font-variant-numeric:tabular-nums}
+.chip[aria-pressed="true"]{background:var(--paper);color:var(--ink);border-color:var(--paper)}
+.chip:disabled{opacity:.45;cursor:not-allowed}
+
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px}
+.tile{position:relative;text-align:left;border:0;border-radius:18px;padding:16px 16px 14px;min-height:140px;display:flex;flex-direction:column;gap:6px;background:var(--c);color:var(--ink);overflow:hidden;transition:transform .15s ease}
+.tile:hover{transform:translateY(-3px) rotate(-.6deg)}
+.tile:active{transform:scale(.98)}
+.tile h3{font-family:var(--display);font-weight:800;font-size:1.45rem;line-height:1.05;margin:0;letter-spacing:-.01em}
+.tile p{margin:0;font-size:.9rem;opacity:.78;min-width:0}
+.tile .count{margin-top:auto;font-size:.76rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;opacity:.7;font-variant-numeric:tabular-nums}
+.tile::after{content:"";position:absolute;right:-26px;bottom:-26px;width:90px;height:90px;border-radius:22px;background:rgba(255,255,255,.22);transform:rotate(18deg)}
+.tile.done{opacity:.62}
+.tile.done:hover,.tile.done:focus{opacity:1}
+.tile .done-badge{position:absolute;top:12px;right:12px;z-index:1;background:var(--ink);color:var(--paper);font-size:.78rem;font-weight:800;letter-spacing:.02em;padding:5px 10px;border-radius:999px;box-shadow:0 2px 6px rgba(0,0,0,.25)}
+.tv .tile .done-badge{font-size:1rem;padding:6px 12px}
+.tile.own{background:var(--ink-2);color:var(--paper);border:2px dashed var(--ink-3)}
+.tile.own::after{background:var(--ink-3)}
+
+.how{background:var(--ink-2);border-radius:18px;padding:18px 20px;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px}
+.how div{min-width:0}
+.how b{display:block;font-family:var(--display);font-size:1.05rem;margin-bottom:2px}
+.how span{color:var(--muted);font-size:.92rem}
+/* forside: version og indstillinger i én linje, så kategorierne ses uden at scrolle */
+.topbar{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.seg{display:inline-flex;background:var(--ink-2);border:1.5px solid var(--ink-3);border-radius:999px;padding:3px;gap:2px}
+.seg .chip{border:0;background:transparent;padding:7px 18px}
+.seg .chip[aria-pressed="true"]{background:var(--paper);color:var(--ink)}
+.setbtn{display:inline-flex;align-items:center;gap:8px;min-width:0;max-width:100%;text-align:left}
+.setbtn #setSum{font-weight:600;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.setbtn .gear{font-size:1.1rem;line-height:1}
+.setbtn[aria-expanded="true"]{background:var(--paper);color:var(--ink);border-color:var(--paper)}
+.setbtn[aria-expanded="true"] #setSum{color:var(--ink)}
+.setpanel{background:var(--ink-2);border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:14px}
+.setpanel .chip{background:var(--ink)}
+.setpanel .chip[aria-pressed="true"]{background:var(--paper)}
+.teamrow{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.teamrow:not(:has(>:not([hidden]))){display:none}
+.tile .ico{font-size:2rem;line-height:1.1;margin-bottom:2px}
+/* teksten ligger over pynte-firkanten i hjørnet */
+.tile .ico,.tile h3,.tile p,.tile .count{position:relative;z-index:1}
+.help{background:var(--ink-2);border-radius:18px;padding:14px 18px}
+.help summary{cursor:pointer;font-family:var(--display);font-weight:800;font-size:1.15rem}
+.help .lead{margin-top:10px}
+.help .how{padding:0;margin-top:14px;background:transparent}
+summary{list-style:none}
+summary::-webkit-details-marker{display:none}
+.help summary::before{content:"+ ";color:var(--muted)}
+.help[open] summary::before{content:"− "}
+@media (max-width:520px){
+  .grid{grid-template-columns:1fr 1fr;gap:10px}
+  .tile{min-height:112px;padding:12px 12px 10px;border-radius:16px;gap:4px}
+  .tile h3{font-size:1.1rem}
+  .tile p{font-size:.78rem;line-height:1.3}
+  .tile .ico{font-size:1.6rem}
+  .tile .count{font-size:.66rem}
+  .tile::after{width:64px;height:64px;right:-22px;bottom:-22px}
+  .tile .done-badge{top:8px;right:8px;font-size:.7rem;padding:4px 8px}
+}
+/* lav skærm (telefon på langs): mindre logo, så kategorierne kommer højere op */
+@media (max-height:520px){.wrap{padding-top:12px;gap:12px}.logo{font-size:2rem}.tagline{font-size:.95rem;margin-top:.3em}}
+/* reglen om forbudte ord: øverst, sammenfoldet til én linje (kun voksenversionen) */
+.rulebox{background:var(--ink-2);border-left:6px solid var(--warn);border-radius:14px;padding:10px 16px;max-width:72ch;color:var(--muted)}
+.rulebox summary{cursor:pointer;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px}
+.rulebox b.t{display:block;font-family:var(--display);font-size:1.15rem;color:var(--paper)}
+.rulebox .more{font-size:.85rem;font-weight:700;text-decoration:underline;text-underline-offset:3px}
+.rulebox[open] .more{display:none}
+.rulebox p{margin:6px 0 2px}
+.rulebox b.inl{color:var(--paper)}
+.ready .varnote{font-weight:800;background:var(--ink);color:var(--paper);padding:8px 18px;border-radius:14px;opacity:1;max-width:44ch}
+.ready .readyrule{font-weight:700;background:rgba(0,0,0,.14);padding:6px 16px;border-radius:999px;opacity:1}
+
+/* full-screen stages */
+.stage{position:fixed;top:0;right:0;bottom:0;left:0;z-index:20;background:var(--bg,var(--ink));color:var(--fg,var(--ink));display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;
+  padding:calc(env(safe-area-inset-top,0px) + 16px) max(16px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 16px) max(16px,env(safe-area-inset-left,0px));gap:18px;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+.stage .x{position:absolute;top:12px;left:12px;top:calc(env(safe-area-inset-top,0px) + 12px);left:calc(env(safe-area-inset-left,0px) + 12px);background:rgba(0,0,0,.14);border:0;border-radius:999px;padding:8px 14px;font-weight:700;z-index:3}
+.eyebrow{font-size:.8rem;font-weight:700;letter-spacing:.16em;text-transform:uppercase;opacity:.7}
+.big{font-family:var(--display);font-weight:800;line-height:.95;letter-spacing:-.02em;margin:0;text-wrap:balance;max-width:16ch}
+.ready .big{font-size:7vw;font-size:clamp(2rem,7vw,3.6rem)}
+/* lav skærm (telefon på langs): alt skal kunne ses uden at noget skæres af */
+.stage.ready{overflow-y:auto;justify-content:safe center}
+@media (max-height:520px){.stage.ready{gap:8px;padding-top:calc(env(safe-area-inset-top,0px) + 10px)}.ready .big{font-size:9vh;font-size:clamp(1.5rem,9vh,2.4rem)}.ready p{font-size:.9rem}.ready .go{padding:10px 34px;font-size:1.2rem}.ready .turn{font-size:1.3rem}}
+.ready p{max-width:44ch;margin:0;opacity:.8}
+.go{background:var(--ink);color:var(--paper);border:0;border-radius:999px;padding:16px 40px;font-family:var(--display);font-weight:800;font-size:1.4rem}
+.count-down{font-family:var(--display);font-weight:800;font-size:30vw;font-size:clamp(7rem,30vw,16rem);line-height:1;font-variant-numeric:tabular-nums}
+
+/* ordet ligger på et kort, der glider ind fra højre (nyt ord) eller venstre (fortryd) */
+.play .word{font-size:10.5vw;font-size:clamp(2.4rem,10.5vw,7.4rem);max-width:min(14ch,86vw);word-break:break-word;hyphens:auto;position:relative;z-index:1;pointer-events:none;
+  background:var(--paper);color:var(--ink);border-radius:.32em;padding:.32em .55em .36em;box-shadow:0 .14em 0 rgba(0,0,0,.2),0 .5em 1.2em rgba(0,0,0,.12);transform:rotate(-1.5deg)}
+.play .word .pic{display:block;font-size:1.3em;line-height:1.15;margin-bottom:.06em}
+.play .word.in{animation:cardIn .38s cubic-bezier(.2,.9,.3,1.15)}
+.play .word.back{animation:cardBack .38s cubic-bezier(.2,.9,.3,1.15)}
+@keyframes cardIn{from{transform:translateX(55vw) rotate(9deg);opacity:0}to{transform:rotate(-1.5deg);opacity:1}}
+@keyframes cardBack{from{transform:translateX(-55vw) rotate(-9deg);opacity:0}to{transform:rotate(-1.5deg);opacity:1}}
+/* tidsring: tømmes med tiden og bliver rød de sidste 10 sekunder */
+.ring{position:relative;width:62px;height:62px;flex:none}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg);display:block}
+.ring circle{fill:none;stroke-width:4.5}
+.ring .track{stroke:rgba(0,0,0,.14)}
+.ring .prog{stroke:var(--ink);stroke-linecap:round;stroke-dasharray:119.38;transition:stroke-dashoffset .1s linear,stroke .3s}
+.ring span{position:absolute;top:0;right:0;bottom:0;left:0;display:grid;place-items:center;font-family:var(--display);font-weight:800;font-size:1.35rem;font-variant-numeric:tabular-nums;color:var(--ink)}
+.ring.low .prog{stroke:var(--warn)}
+.ring.low span{color:var(--warn)}
+/* billedkort til de mindste: stort billede, lille ord */
+.play .word.bigpic{font-size:8vh;font-size:min(clamp(1.5rem,4.6vw,2.8rem),8vh);max-width:min(12ch,80vw)}
+.play .word.bigpic .pic{font-size:18vh;font-size:min(3.4em,18vh);line-height:1.05;margin-bottom:.08em}
+.tv .play .word.bigpic{font-size:8.5vh;font-size:min(clamp(2rem,4.6vw,4rem),8.5vh)}
+/* rekord på resultatskærmen */
+.record{font-weight:800;padding:6px 16px;border-radius:999px;background:rgba(0,0,0,.12)}
+.record.new{background:var(--ink);color:#FFD23F;animation:pop .6s ease}
+/* "Ingen tid": ringen tæller kort, ikke sekunder */
+.ring.cards span{line-height:1;align-content:center}
+.ring.cards span::after{content:"kort";display:block;font-family:var(--body);font-size:.42em;font-weight:700;margin-top:1px;opacity:.75}
+.ring.low{animation:pulse .5s ease infinite alternate}
+.hud{position:absolute;top:12px;right:14px;top:calc(env(safe-area-inset-top,0px) + 12px);right:calc(env(safe-area-inset-right,0px) + 14px);display:flex;gap:10px;align-items:center;z-index:2;pointer-events:none}
+.pill{background:rgba(0,0,0,.16);border-radius:999px;padding:6px 14px;font-weight:700;font-variant-numeric:tabular-nums;font-size:1.05rem}
+.pill.low{background:var(--warn);color:#fff;animation:pulse .5s ease infinite alternate}
+@keyframes pulse{to{transform:scale(1.08)}}
+.zones{position:absolute;top:0;right:0;bottom:0;left:0;display:grid;grid-template-columns:1fr 1fr}
+.zone{border:0;background:transparent;display:flex;align-items:flex-end;justify-content:center;padding-bottom:calc(env(safe-area-inset-bottom,0px) + 18px);font-weight:700;letter-spacing:.14em;text-transform:uppercase;font-size:.85rem;opacity:.55}
+.zone:active{background:rgba(0,0,0,.08)}
+.zone.pass{border-right:2px dashed rgba(0,0,0,.18)}
+
+.flash{position:fixed;top:0;right:0;bottom:0;left:0;z-index:30;display:flex;align-items:center;justify-content:center;font-family:var(--display);font-weight:800;font-size:14vw;font-size:clamp(3rem,14vw,9rem);color:var(--ink);pointer-events:none;animation:pop .6s ease}
+.flash.yes{background:var(--yes)} .flash.no{background:var(--pass)}
+@keyframes pop{from{transform:scale(1.06)}to{transform:scale(1)}}
+
+.result{justify-content:flex-start;overflow-y:auto;padding-top:calc(env(safe-area-inset-top,0px) + 56px)}
+.score{font-family:var(--display);font-weight:800;font-size:22vw;font-size:clamp(5rem,22vw,10rem);line-height:.9;font-variant-numeric:tabular-nums}
+.list{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;max-width:760px}
+.list span{padding:6px 12px;border-radius:999px;font-weight:700;font-size:.95rem;background:rgba(0,0,0,.12)}
+.list span.ok{background:var(--ink);color:var(--yes)}
+.list span.no{text-decoration:line-through;opacity:.6}
+.row{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+.ghost{background:transparent;border:2px solid currentColor;border-radius:999px;padding:13px 26px;font-weight:700}
+
+/* own words editor */
+.sheet{position:fixed;top:0;right:0;bottom:0;left:0;z-index:40;background:rgba(10,8,25,.78);display:flex;align-items:center;justify-content:center;padding:16px max(16px,env(safe-area-inset-right,0px)) 16px max(16px,env(safe-area-inset-left,0px))}
+.sheet .card{background:var(--ink-2);border-radius:20px;padding:22px;width:min(560px,100%);display:flex;flex-direction:column;gap:12px}
+.sheet h2{font-family:var(--display);margin:0;font-size:1.6rem}
+.sheet p{margin:0;color:var(--muted);font-size:.92rem}
+textarea{width:100%;box-sizing:border-box;min-height:200px;background:var(--ink);color:var(--paper);border:1.5px solid var(--ink-3);border-radius:12px;padding:12px;font:inherit;resize:vertical}
+.sheet .row{justify-content:flex-end}
+.solid{background:var(--yes);color:var(--ink);border:0;border-radius:999px;padding:12px 24px;font-weight:700}
+.err{color:var(--pass);font-weight:700;font-size:.9rem;min-height:1.2em}
+
+.keytest{min-height:1.6em;font-weight:700;padding:6px 16px;border-radius:999px}
+.keytest:empty{display:none}
+.keytest.yes{background:var(--yes);color:var(--ink)} .keytest.no{background:var(--pass);color:var(--ink)}
+/* hold og stilling */
+.board{display:flex;flex-wrap:wrap;gap:10px}
+.board .team{display:flex;align-items:baseline;gap:10px;background:var(--ink-2);border:1.5px solid var(--ink-3);border-radius:14px;padding:10px 16px;min-width:0}
+.board .team b{font-family:var(--display);font-size:1.6rem;font-variant-numeric:tabular-nums;line-height:1}
+.board .team span{font-weight:700;overflow-wrap:anywhere}
+.board .team.now{background:var(--paper);color:var(--ink);border-color:var(--paper)}
+.board .team.lead span::after{content:" · fører";font-weight:500;opacity:.65}
+.stage .board{justify-content:center}
+.stage .board .team{background:rgba(0,0,0,.12);border-color:transparent;color:var(--ink)}
+.stage .board .team.now{background:var(--ink);color:var(--paper)}
+.turn{font-family:var(--display);font-weight:800;font-size:4vw;font-size:clamp(1.4rem,4vw,2.2rem);background:var(--ink);color:var(--paper);padding:6px 20px;border-radius:999px}
+.stage .x.undo{left:auto;right:auto;left:50%;transform:translateX(-50%)}
+.stage .x.undo:disabled{opacity:.35;cursor:default}
+/* kategoriens navn øverst under runden */
+.playcat{position:absolute;top:60px;top:calc(env(safe-area-inset-top,0px) + 60px);left:50%;transform:translateX(-50%);z-index:2;pointer-events:none;max-width:80vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  font-family:var(--display);font-weight:800;font-size:1.15rem;letter-spacing:.06em;text-transform:uppercase;background:rgba(0,0,0,.14);padding:4px 16px;border-radius:999px}
+.flash.back{background:var(--paper)}
+.hint{font-size:.9rem;opacity:.7}
+.list button{border:0;padding:6px 12px;border-radius:999px;font-weight:700;font-size:.95rem;background:rgba(0,0,0,.12);color:var(--ink)}
+.list button.ok{background:var(--ink);color:var(--yes)}
+.list button.no{text-decoration:line-through;opacity:.6}
+.list button::after{content:" ✓";opacity:0}
+.list button.ok::after{opacity:1}
+.edit-rows{display:flex;flex-direction:column;gap:8px}
+.edit-row{display:grid;grid-template-columns:1fr auto auto auto;gap:8px;align-items:center}
+.edit-row input{min-width:0;background:var(--ink);color:var(--paper);border:1.5px solid var(--ink-3);border-radius:10px;padding:10px 12px;font:inherit;font-weight:700}
+.edit-row b{font-family:var(--display);font-size:1.5rem;min-width:2.2ch;text-align:center;font-variant-numeric:tabular-nums}
+.edit-row button{width:44px;height:44px;border-radius:12px;border:1.5px solid var(--ink-3);background:var(--ink);font-size:1.3rem;font-weight:700}
+#newGameBtn.confirm{background:var(--warn);border-color:var(--warn);color:#fff}
+#resetBtn.confirm{background:var(--warn);border-color:var(--warn);color:#fff}
+/* kategori-lås: alle hold spiller samme kategori */
+.lockbar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;background:var(--ink-2);border:2px solid var(--yes);border-radius:16px;padding:12px 16px}
+.lockbar span{font-weight:700;flex:1 1 220px;min-width:0}
+.lockbar .chip.on{background:var(--yes);color:var(--ink);border-color:var(--yes)}
+.lockbar .chip.confirm{background:var(--warn);border-color:var(--warn);color:#fff}
+.lockbar.nudge{animation:pulse .25s ease 2 alternate}
+.tile.dim{opacity:.32;filter:saturate(.4)}
+.note{font-weight:700;background:rgba(0,0,0,.12);padding:6px 14px;border-radius:999px}
+.note:empty{display:none}
+.ghost.confirm{background:var(--warn);border-color:var(--warn);color:#fff}
+/* slutning og vinderskærm */
+.goal-note{font-weight:700;color:var(--yes)}
+.winner{--bg:var(--ink);--fg:var(--paper);overflow:hidden}
+.winner .go{background:var(--yes);color:var(--ink)}
+.winner .big{font-size:8vw;font-size:clamp(2.2rem,8vw,4.4rem);color:var(--yes);position:relative;z-index:1}
+.podium{display:flex;align-items:flex-end;justify-content:center;gap:12px;position:relative;z-index:1;width:min(640px,100%)}
+.place{display:flex;flex-direction:column;align-items:center;gap:6px;flex:1 1 0;min-width:0}
+.place .nm{font-family:var(--display);font-weight:800;font-size:3vw;font-size:clamp(1rem,3vw,1.5rem);overflow-wrap:anywhere;line-height:1.05}
+.place .pt{font-weight:700;color:var(--muted);font-variant-numeric:tabular-nums}
+.place .blk{width:100%;border-radius:14px 14px 4px 4px;display:grid;place-items:center;font-family:var(--display);font-weight:800;font-size:2.4rem;color:var(--ink)}
+.place.p1 .blk{height:150px;background:#FFD23F} .place.p2 .blk{height:105px;background:#D9D4F2} .place.p3 .blk{height:75px;background:#E7A46A}
+.tv .place.p1 .blk{height:200px} .tv .place.p2 .blk{height:140px} .tv .place.p3 .blk{height:100px}
+.rest{margin:0;padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:8px 18px;justify-content:center;color:var(--muted);font-weight:700;position:relative;z-index:1}
+.rest:empty{display:none}
+.winner .row{position:relative;z-index:1}
+.confetti{position:absolute;top:0;right:0;bottom:0;left:0;pointer-events:none}
+.confetti i{position:absolute;top:-20px;width:10px;height:16px;border-radius:2px;animation:fall linear infinite}
+@keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+/* statistik */
+.sheet .card{max-height:calc(100vh - 32px);overflow-y:auto;box-sizing:border-box}
+#statSheet .card{width:min(760px,100%)}
+.stat-cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}
+.stat-cols h3{font-family:var(--display);margin:0 0 6px;font-size:1.1rem}
+.stat-list{margin:0;padding-left:1.4em;display:flex;flex-direction:column;gap:4px}
+.stat-list li{min-width:0}
+.stat-list b{font-weight:700}
+.stat-list span{color:var(--muted);font-size:.88rem;font-variant-numeric:tabular-nums}
+.stat-list .empty{list-style:none;margin-left:-1.4em;color:var(--muted)}
+/* tv: større tekst, tydelig fokusramme til fjernbetjening */
+.tv .play .word{font-size:11vw;font-size:clamp(3rem,11vw,11rem)}
+.play .word.long{font-size:6.6vw;font-size:clamp(1.9rem,6.6vw,4.8rem);max-width:min(17ch,88vw)}
+.tv .play .word.long{font-size:7vw;font-size:clamp(2.4rem,7vw,7rem)}
+/* kortet må ikke blive højere end skærmen (telefon på langs). Gamle tv-browsere uden min() bruger reglerne ovenfor. */
+.play .word{font-size:16vh;font-size:min(clamp(2.4rem,10.5vw,7.4rem),16vh)}
+.tv .play .word{font-size:18vh;font-size:min(clamp(3rem,11vw,11rem),18vh)}
+.play .word.long{font-size:13vh;font-size:min(clamp(1.9rem,6.6vw,4.8rem),13vh)}
+.tv .play .word.long{font-size:14vh;font-size:min(clamp(2.4rem,7vw,7rem),14vh)}
+.play .word.haspic{font-size:11vh;font-size:min(clamp(2.4rem,10.5vw,7.4rem),11vh)}
+.tv .play .word.haspic{font-size:12vh;font-size:min(clamp(3rem,11vw,11rem),12vh)}
+.play .word.haspic.long,.tv .play .word.haspic.long{font-size:10vh;font-size:min(clamp(1.9rem,6.6vw,4.8rem),10vh)}
+.tv .pill{font-size:1.6rem;padding:8px 20px}
+.tv .playcat{font-size:1.6rem;top:84px;top:calc(env(safe-area-inset-top,0px) + 84px)}
+.tv .ring{width:6.5rem;height:6.5rem}
+.tv .ring span{font-size:2.3rem}
+.tv .zone{font-size:1.3rem;opacity:.7}
+.tv button:focus{outline:5px solid var(--paper);outline-offset:4px}
+.tv .stage button:focus{outline-color:var(--ink)}
+.tv .tile:focus{transform:scale(1.05)}
+.tv summary:focus{outline:5px solid var(--paper);outline-offset:4px}
+.tv .grid{grid-template-columns:repeat(auto-fill,minmax(13.75rem,1fr))}
+/* tv'er melder 960, 1280 eller 1920 punkter i bredden. Alt er målt i rem, så én skriftstørrelse skalerer hele fladen */
+html.tv{font-size:clamp(16px,1.25vw,32px)}
+.tv .wrap{max-width:61.25rem}
+.tv .list{max-width:47.5rem}
+.tv .tile .ico{font-size:2.6rem}
+@media (prefers-reduced-motion:reduce){
+  *{animation:none!important;transition:none!important}
+  /* mindre bevægelse: kortet toner stille frem i stedet for at glide ind */
+  .play .word.in,.play .word.back{animation:cardFade .3s ease-out!important}
+}
+@keyframes cardFade{from{opacity:0;transform:rotate(-1.5deg) scale(.94)}to{opacity:1;transform:rotate(-1.5deg)}}
+</style>
+
+<div class="wrap" id="home">
+  <header>
+    <h1 class="logo"><svg class="mark" viewBox="388 44 214 162" aria-hidden="true"><rect x="485" y="58" width="20" height="16" rx="4" fill="#2FD08A"/><rect x="491" y="50" width="8" height="10" rx="2" fill="#2FD08A"/><circle cx="495" cy="138" r="62" fill="#2FD08A"/><circle cx="495" cy="138" r="50" fill="#F8F5FF"/><circle cx="476" cy="128" r="10" fill="#16132B"/><circle cx="514" cy="128" r="10" fill="#16132B"/><circle cx="479" cy="125" r="3" fill="#F8F5FF"/><circle cx="517" cy="125" r="3" fill="#F8F5FF"/><path d="M474 162 Q480 154 486 162 Q492 170 498 162 Q504 154 510 162 Q516 170 520 162" fill="none" stroke="#16132B" stroke-width="4" stroke-linecap="round"/><path d="M495 92 L495 104" stroke="#FF5470" stroke-width="5" stroke-linecap="round"/><path d="M410 110 L396 104 M408 138 L392 138 M410 166 L396 172 M580 110 L594 104 M582 138 L598 138 M580 166 L594 172" stroke="#FF8B3D" stroke-width="5" stroke-linecap="round"/></svg>Palle <span>Panik</span></h1>
+    <p class="tagline">gæt, grimasser og grin</p>
+  </header>
+  <div class="topbar">
+    <div class="seg" role="group" aria-label="Version"><button class="chip" data-kids="0" aria-pressed="true">Voksne</button><button class="chip" data-kids="1" aria-pressed="false">Børn</button></div>
+    <button class="chip setbtn" id="setBtn" aria-expanded="false" aria-controls="setPanel"><span class="gear" aria-hidden="true">⚙</span><span id="setSum">Indstillinger</span></button>
+  </div>
+  <div class="setpanel" id="setPanel" hidden>
+    <div class="settings" role="group" aria-label="Antal hold">
+      <span class="label">Hold</span>
+      <button class="chip" data-teams="1">Ingen</button>
+      <button class="chip" data-teams="2">2</button>
+      <button class="chip" data-teams="3">3</button>
+      <button class="chip" data-teams="4">4</button>
+      <button class="chip" data-teams="5">5</button>
+      <button class="chip" data-teams="6">6</button>
+    </div>
+    <div class="settings" role="group" aria-label="Spillets slutning" id="goalRow" hidden>
+      <span class="label">Spillet slutter</span>
+      <button class="chip" data-goal="inf">Uendeligt</button>
+      <button class="chip" data-goal="c3">Efter 3 kategorier</button>
+      <button class="chip" data-goal="c5">Efter 5 kategorier</button>
+      <button class="chip" data-goal="p30">Først til 30 point</button>
+    </div>
+    <div class="settings" role="group" aria-label="Rundens længde">
+      <span class="label">Tid pr. runde</span>
+      <button class="chip" data-time="45" aria-pressed="false">45 sek</button>
+      <button class="chip" data-time="60" aria-pressed="true">60 sek</button>
+      <button class="chip" data-time="90" aria-pressed="false">90 sek</button>
+      <button class="chip" data-time="120" aria-pressed="false">2 min</button>
+    </div>
+    <div class="settings" role="group" aria-label="Variant">
+      <span class="label">Variant</span>
+      <button class="chip" data-variant="normal" aria-pressed="true">Normal</button>
+      <button class="chip" data-variant="lyde" aria-pressed="false">Kun lyde</button>
+      <button class="chip" data-variant="mim" aria-pressed="false">Mim alt</button>
+      <button class="chip" data-variant="notime" aria-pressed="false">Ingen tid</button>
+    </div>
+    <div class="settings" role="group" aria-label="Billedkort" id="picRow" hidden>
+      <span class="label">Små børn</span>
+      <button class="chip" data-pics="0" aria-pressed="true">Ord og billede</button>
+      <button class="chip" data-pics="1" aria-pressed="false">Kun billedkort</button>
+    </div>
+    <div class="settings" role="group" aria-label="Skærm">
+      <span class="label">Spil på</span>
+      <button class="chip" data-mode="phone" aria-pressed="true">Telefon</button>
+      <button class="chip" data-mode="tv" aria-pressed="false">Smart-tv</button>
+    </div>
+    <div class="settings" role="group" aria-label="Lyd">
+      <span class="label">Lyd</span>
+      <button class="chip" data-sound="on" aria-pressed="true">Til</button>
+      <button class="chip" data-sound="off" aria-pressed="false">Fra</button>
+    </div>
+    <div class="settings" role="group" aria-label="Tik-tak">
+      <span class="label">Tik-tak</span>
+      <button class="chip" data-tick="on" aria-pressed="true">Til</button>
+      <button class="chip" data-tick="off" aria-pressed="false">Fra</button>
+    </div>
+    <div class="settings" role="group" aria-label="Statistik">
+      <span class="label">Kort</span>
+      <button class="chip" id="statBtn">Sværeste og letteste kort</button>
+    </div>
+  </div>
+  <details class="rulebox" id="ruleBox"><summary><b class="t">Regel nr. 1: Sig det ikke!</b><span class="more">Læs reglen</span></summary><p>Du må ikke sige noget af det, der står på kortet. Heller ikke en del af det, på et andet sprog eller i en anden bøjning. <i>Eksempel:</i> Kortet er <b class="inl">"Hoppe i sæk"</b>. Du må ikke sige "hoppe", "hopper", "sæk" eller "jump". Du må gerne sige "et løb, hvor man står i en pose og springer". Siger du et forbudt ord, tæller kortet som pas. "Mim det!" skal mimes helt uden ord.</p></details>
+  <div class="teamrow">
+  <div class="board" id="homeBoard" hidden></div>
+    <button class="chip board-btn" id="boardBtn" hidden>Stilling og navne</button>
+    <button class="chip" id="newGameBtn" hidden>Nyt spil</button>
+  </div>
+  <div class="goal-note" id="goalNote" hidden></div>
+  <div class="lockbar" id="lockBar" hidden>
+    <span id="lockText"></span>
+    <button class="chip on" id="lockGo">Fortsæt</button>
+    <button class="chip" id="lockDrop">Drop og vælg ny</button>
+  </div>
+  <div class="grid" id="grid"></div>
+  <details class="help" id="helpBox"><summary>Sådan spiller I</summary>
+  <p class="lead">Et gættespil for hele familien. Én gætter ordet uden at se det, med telefonen på panden eller ryggen til tv'et. De andre forklarer, mimer eller laver grimasser<span id="leadRule">, men må ikke sige ordet</span>. Gæt så mange som muligt, før tiden løber ud.</p>
+  <div class="how" id="howPhone">
+    <div><b>Rigtigt</b><span>Tryk på højre halvdel, swipe til højre, eller tryk → på tastaturet.</span></div>
+    <div><b>Pas</b><span>Tryk på venstre halvdel, swipe til venstre, eller tryk ←.</span></div>
+    <div><b>Fortryd</b><span>Knappen øverst tager det sidste svar tilbage. Ord kan også rettes bagefter på resultatskærmen.</span></div>
+    <div><b>Vip telefonen</b><span>Ned for rigtigt, op for pas. Virker kun hvor browseren giver adgang til bevægelsessensoren.</span></div>
+  </div>
+  <div class="how" id="howTv" hidden>
+    <div><b>Opstilling</b><span>Gætteren står med ryggen til tv'et. Resten kan se ordet og forklarer.</span></div>
+    <div><b>Rigtigt</b><span>OK, ↑ eller → på fjernbetjeningen. Grøn knap og kanal op virker også.</span></div>
+    <div><b>Pas</b><span>↓ eller ← på fjernbetjeningen. Rød knap og kanal ned virker også. Tilbage stopper runden.</span></div>
+    <div><b>Fortryd</b><span>Gul eller blå knap tager det sidste svar tilbage, så ordet kommer igen.</span></div>
+  </div>
+  </details>
+</div>
+
+<div class="stage ready" id="ready" hidden>
+  <button class="x" data-home id="readyBack">Tilbage</button>
+  <div class="eyebrow" id="readyCat"></div>
+  <div class="turn" id="readyTurn" hidden></div>
+  <div class="note" id="readyLeft"></div>
+  <h2 class="big" id="readyHead">Hold telefonen mod panden</h2>
+  <p id="readyText">Vend den på langs, så dine venner kan læse ordet. Tryk start, og løft den op.</p>
+  <p class="varnote" id="readyVar" hidden></p>
+  <p class="readyrule" id="readyRule">Husk: Sig ikke ord fra kortet, heller ikke dele af dem.</p>
+  <button class="go" id="startBtn">Start</button>
+  <div class="keytest" id="keyTest" aria-live="polite"></div>
+  <div class="board mini" id="readyBoard" hidden></div>
+</div>
+
+<div class="stage" id="countdown" hidden><div class="count-down" id="cdNum">3</div></div>
+
+<div class="stage play" id="play" hidden>
+  <button class="x" id="stopBtn">Stop</button>
+  <button class="x undo" id="undoBtn" disabled>Fortryd</button>
+  <div class="playcat" id="playCat"></div>
+  <div class="hud"><span class="pill" id="teamPill" hidden></span><span class="pill" id="scorePill">0</span>
+    <div class="ring" id="ring" role="timer" aria-label="Tid tilbage"><svg viewBox="0 0 44 44" aria-hidden="true"><circle class="track" cx="22" cy="22" r="19"></circle><circle class="prog" id="ringProg" cx="22" cy="22" r="19"></circle></svg><span id="timePill">60</span></div></div>
+  <div class="zones">
+    <button class="zone pass" id="passZone" aria-label="Pas">Pas</button>
+    <button class="zone" id="yesZone" aria-label="Rigtigt">Rigtigt</button>
+  </div>
+  <h2 class="big word" id="word"></h2>
+</div>
+
+<div class="stage result" id="result" hidden>
+  <button class="x" data-home>Kategorier</button>
+  <div class="eyebrow" id="resCat"></div>
+  <div class="score" id="resScore">0</div>
+  <div id="resText" style="font-weight:700"></div>
+  <div class="record" id="resRecord" hidden></div>
+  <div class="hint">Tryk på et ord for at rette det, hvis der blev trykket forkert.</div>
+  <div class="note" id="resNote" hidden></div>
+  <div class="list" id="resList"></div>
+  <div class="board" id="resBoard" hidden></div>
+  <div class="row">
+    <button class="go" id="againBtn">Spil igen</button>
+    <button class="ghost" id="catBtn">Vælg kategori</button>
+    <button class="ghost" id="resBoardBtn" hidden>Ret stilling</button>
+  </div>
+</div>
+
+<div class="stage winner" id="winner" hidden>
+  <div class="confetti" id="confetti" aria-hidden="true"></div>
+  <div class="eyebrow">Spillet er slut</div>
+  <h2 class="big" id="winTitle"></h2>
+  <div class="podium" id="podium"></div>
+  <ol class="rest" id="winRest"></ol>
+  <div class="row">
+    <button class="go" id="rematchBtn">Omkamp</button>
+    <button class="ghost" id="winNewBtn">Nyt spil</button>
+    <button class="ghost" id="winHomeBtn">Til forsiden</button>
+  </div>
+</div>
+
+<div class="sheet" id="sheet" hidden>
+  <div class="card" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+    <h2 id="sheetTitle">Egne ord</h2>
+    <p>Ét ord eller navn pr. linje. Perfekt til inside jokes, familiens navne eller et tema til festen. Gemmes kun i denne browser.</p>
+    <textarea id="ownText" placeholder="Onkel Bent&#10;Sommerhuset i Blokhus&#10;Mors frikadeller"></textarea>
+    <div class="err" id="ownErr"></div>
+    <div class="row">
+      <button class="ghost" id="ownCancel">Luk</button>
+      <button class="solid" id="ownPlay">Gem og spil</button>
+    </div>
+  </div>
+</div>
+
+<div class="sheet" id="statSheet" hidden>
+  <div class="card" role="dialog" aria-modal="true" aria-labelledby="statTitle">
+    <h2 id="statTitle">Statistik over kort</h2>
+    <p id="statIntro"></p>
+    <div class="stat-cols">
+      <div><h3>Sværeste</h3><ol class="stat-list" id="statHard"></ol></div>
+      <div><h3>Letteste</h3><ol class="stat-list" id="statEasy"></ol></div>
+    </div>
+    <div class="row">
+      <button class="ghost" id="statReset">Nulstil statistik</button>
+      <button class="solid" id="statClose">Luk</button>
+    </div>
+  </div>
+</div>
+
+<div class="sheet" id="boardSheet" hidden>
+  <div class="card" role="dialog" aria-modal="true" aria-labelledby="boardTitle">
+    <h2 id="boardTitle">Stilling</h2>
+    <p>Ret navne og point her. Brug − og + hvis et point skal kaldes tilbage eller gives.</p>
+    <div class="edit-rows" id="boardRows"></div>
+    <div class="row">
+      <button class="ghost" id="resetBtn">Nulstil point</button>
+      <button class="solid" id="boardClose">Færdig</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const CATS = [
+ {id:"dyr",name:"Dyr",tag:"Fra pindsvin til blæksprutte",c:"#AF94E6",w:"Elefant|Giraf|Pingvin|Kænguru|Flodhest|Næsehorn|Krokodille|Dovendyr|Blæksprutte|Pindsvin|Egern|Flamingo|Zebra|Kamel|Gorilla|Isbjørn|Panda|Ugle|Haj|Delfin|Hval|Skildpadde|Kanin|Ræv|Bæver|Papegøje|Påfugl|Hummer|Vandmand|Grævling|Struds|Koala|Lama|Kamæleon|Muldvarp|Leopard|Bi|Ulv|Elg|Hamster|Guldfisk|Kolibri|Spætte|Tiger|Løve|Abe|Hyæne|Pelikan|Sæl|Mus|Snegl|Edderkop|Sommerfugl|Marsvin|Tukan|Kat|Hund|Får|Høne|Frø|Ged|Rotte|Krabbe|Stork|Måge|Ørn|Hjort|Æsel|Gås|Svane|Due|Krage|Myre|Regnorm"},
+ {id:"mim",name:"Mim det!",tag:"Ingen ord, kun kropssprog",c:"#DAA462",w:"Rede seng|Bage en kage|Svømme butterfly|Skifte en ble|Stå på ski|Spille luftguitar|Gå catwalk|Malke en ko|Pille en appelsin|Danse tango|Kaste en frisbee|Fiske|Spille harmonika|Klippe hår|Børste tænder|Skovle sne|Ride på hest|Køre gokart|Bokse|Hoppe i sæk|Dirigere et orkester|Tage en selfie|Grave et hul|Dykke|Lave yoga|Strikke|Pakke en gave|Fange en flue|Puste en ballon op|Give en sprøjte|Løbe på skøjter|Slå græs|Spille trommer|Gå på line|Hugge brænde|Vaske bil|Klatre i et træ|Hoppe i faldskærm|Spise med pinde|Gå på månen|Lave armbøjninger|Skifte et dæk|Tænde et bål|Spille violin|Bære en tung kasse|Danse ballet|Falde i søvn i bussen|Plukke æbler|Pudse vinduer|Lave en kolbøtte|Vinke farvel fra et tog|Bowle|Spille tennis|Ro en båd|Pakke en kuffert|Spille golf|Male en væg|Bygge et sandslot|Skifte en pære|Lægge makeup|Spille kort|Gabe|Klappe|Cykle|Sove|Græde|Fløjte|Vaske hænder|Læse en bog|Tale i telefon|Kravle"},
+ {id:"film",name:"Film & serier",tag:"Klassikere, tegnefilm og bingeserier",c:"#62DABD",w:"Titanic|Løvernes Konge|Harry Potter|Star Wars|Frost|Matador|Olsen-banden|Jurassic Park|Hajen|Ringenes Herre|Toy Story|Find Nemo|Shrek|Borgen|Forbrydelsen|Friends|Squid Game|Stranger Things|Game of Thrones|The Simpsons|Mamma Mia|Grease|Ghostbusters|Rocky|Terminator|Klovn|Rejseholdet|Avatar|Barbie|Jagten|Druk|Tilbage til fremtiden|E.T.|Pirates of the Caribbean|James Bond|Paddington|Minions|Up|Alene hjemme|Inception|The Matrix|Gudfaderen|Pulp Fiction|Forrest Gump|Indiana Jones|Top Gun|Dirty Dancing|Notting Hill|Love Actually|Bridget Jones|Breaking Bad|The Office|Wednesday|Krummerne|Flammen & Citronen|La Casa de Papel|Mission: Impossible|Fast & Furious|Twilight|The Hunger Games|Encanto|Ratatouille|Bambi|Dumbo|Cars|Ice Age|Madagascar|Coco|Vaiana|Mary Poppins|Far til fire|Nøddebo Præstegård|Den eneste ene|Lilo & Stitch"},
+ {id:"dk-kendte",name:"Kendte danskere",tag:"Kongelige, sportsfolk og kunstnere",c:"#DE7FE1",w:"H.C. Andersen|Dronning Margrethe|Kong Frederik|Dronning Mary|Mads Mikkelsen|Caroline Wozniacki|Peter Schmeichel|Michael Laudrup|Kim Larsen|Lukas Graham|MØ|Søren Kierkegaard|Karen Blixen|Niels Bohr|Victor Borge|Dirch Passer|Ghita Nørby|Casper Christensen|Frank Hvam|Lars Ulrich|Viggo Mortensen|Nikolaj Coster-Waldau|Christian Eriksen|Holger Rune|Jonas Vingegaard|Tycho Brahe|Lars von Trier|Thomas Vinterberg|Medina|Tobias Rahim|Sofie Linde|Claus Meyer|Anders Matthesen|Kronprins Christian|Mikkel Hansen|Pernille Blume|Pernille Harder|Rasmus Seebach|Jacob Haugaard|Søren Østergaard|Lise Nørgaard|René Redzepi|Paprika Steen|Simon Kjær|Mette Frederiksen|Lars Løkke Rasmussen|Viktor Axelsen|Nikolaj Lie Kaas|Bubber|Christopher|Prins Joachim|Adam Price"},
+ {id:"mad",name:"Mad & drikke",tag:"Smørrebrød, slik og alt derimellem",c:"#C5DA62",w:"Pizza|Sushi|Rugbrød|Frikadeller|Stegt flæsk|Pølse med brød|Flødeboller|Lakrids|Popcorn|Spaghetti|Burger|Tacos|Pandekager|Softice|Wienerbrød|Kanelsnegl|Leverpostej|Rødgrød med fløde|Koldskål|Kaffe|Kakao|Champagne|Ost|Banan|Vandmelon|Avocado|Kartoffelmos|Brunede kartofler|Pommes frites|Croissant|Chokolade|Spejlæg|Hummus|Tebirkes|Remoulade|Lasagne|Tarteletter|Hindbærsnitter|Biksemad|Kebab|Pad thai|Nachos|Gulerodskage|Brunsviger|Rejemad|Omelet|Havregrød|Syltetøj|Æblekage|Citronmåne|Saftevand|Boller i karry|Hakkebøf|Pariserbøf|Laks|Sild|Agurk|Tomat|Jordbær|Kringle|Rødbeder|Mælk|Æg|Smør|Suppe|Salat|Ris|Te|Honning|Kiks|Vingummi|Peberfrugt|Løg|Majs|Ærter"},
+ {id:"verden",name:"Steder i verden",tag:"Byer, vidundere og vildmark",c:"#62ABDA",w:"Eiffeltårnet|Pyramiderne|Den Kinesiske Mur|Frihedsgudinden|Colosseum|Big Ben|Mount Everest|Niagarafaldene|Sahara|Amazonas|Grand Canyon|Venedig|Hawaii|New York|Tokyo|Las Vegas|Grønland|Island|Australien|Mallorca|Machu Picchu|Taj Mahal|Det skæve tårn i Pisa|Hollywood|Disneyland|Nordpolen|Antarktis|Bermudatrekanten|Operahuset i Sydney|Kilimanjaro|Dubai|Rio de Janeiro|Berlinmuren|Stonehenge|Påskeøen|Times Square|Buckingham Palace|Sagrada Família|Golden Gate-broen|Alperne|Det Døde Hav|Maldiverne|Bali|Amsterdam|Kreml|Burj Khalifa|Hongkong|Loch Ness|Vatikanet|Det Hvide Hus|Gran Canaria|Thailand|Lapland|Florida|Tower Bridge|Sverige|Norge|Tyskland|Spanien|Grækenland|Tyrkiet|Afrika|Mexico|Canada"},
+ {id:"dk",name:"Danmark",tag:"Seværdigheder og danske traditioner",c:"#E387AC",w:"Den Lille Havfrue|Tivoli|Legoland|Rundetårn|Nyhavn|Christiania|Skagen|Bornholm|Møns Klint|Storebæltsbroen|Dyrehavsbakken|Amalienborg|Roskilde Festival|Kronborg|Aarhus|Odense|Aalborg|Vadehavet|Himmelbjerget|Den Gamle By|Fanø|Ribe|Strøget|Christiansborg|Zoologisk Have|Dannebrog|Hygge|Fastelavn|Sankthans|Den Blå Planet|Øresundsbroen|Vesterhavet|Jellingstenene|Rådhuspladsen|Studenterkørsel|Kolonihave|Egeskov Slot|Frederiksborg Slot|Limfjorden|Mols Bjerge|Ærø|Samsø|Esbjerg|Billund|Lalandia|Djurs Sommerland|Fårup Sommerland|Folketinget|Randers Regnskov|Thy|Grundlovsdag|Kastrup Lufthavn|Smukfest|Konfirmation|Mortensaften|Påskefrokost|Cykelsti|Sommerhus|Nationalmuseet|København|Jylland|Fyn|Sjælland|Kongehuset"},
+ {id:"job",name:"Erhverv",tag:"Hvem laver hvad?",c:"#79DA62",w:"Brandmand|Politibetjent|Pilot|Kok|Frisør|Postbud|Bager|Skraldemand|Astronaut|Jordemoder|Bibliotekar|Tryllekunstner|Dommer|Advokat|Elektriker|Tømrer|Landmand|Fisker|Skuespiller|Influencer|Programmør|Buschauffør|Sygeplejerske|Psykolog|Arkitekt|Maler|Gartner|Pedel|Bartender|Tjener|Livredder|Journalist|Fodboldtræner|Præst|Smed|Skorstensfejer|Cirkusdirektør|Revisor|Mekaniker|Lærer|Pædagog|Soldat|Kranfører|Stewardesse|Togfører|Taxachauffør|Slagter|Blomsterhandler|Fotograf|DJ|Tatovør|Forsker|Kirurg|Optiker|Ejendomsmægler|Butler|Barista|Læge|Kassedame|Dørmand|Murer|Sømand|Ismand"},
+ {id:"figurer",name:"Figurer & helte",tag:"Eventyr, tegneserier og spil",c:"#9E9CE8",w:"Superman|Spider-Man|Wonder Woman|Hulk|Iron Man|Thor|Captain America|Catwoman|Jokeren|Pippi Langstrømpe|Emil fra Lønneberg|Ronja Røverdatter|Rasmus Klump|Anders And|Mickey Mouse|Karius og Baktus|Rødhætte|Askepot|Snehvide|Peter Pan|Pinocchio|Robin Hood|Aladdin|Ariel|Mulan|Gurli Gris|Bamse og Kylling|Peter Plys|Mumitrolden|Alfons Åberg|Byggemand Bob|Super Mario|Pikachu|Sonic|SpongeBob|Bugs Bunny|Darth Vader|Yoda|Gandalf|Dumbledore|Sherlock Holmes|Tandfeen|Dracula|Frankensteins monster|Tarzan|Garfield|Asterix|Tintin|Elsa|Mr. Bean|Kaptajn Klo|Smølferne|Batman|Scooby-Doo|Tom og Jerry|Popeye|Fred Flintstone|Fedtmule|Joakim von And|Hello Kitty|Ninja Turtles|Olaf|Heks|Trold|Ridder|Enhjørning|Zombie|Robot|Spøgelse|Pirat"},
+ {id:"musik",name:"Musik",tag:"Syng, nyn eller luftguitar",c:"#DF8F77",w:"Madonna|Michael Jackson|Elvis Presley|ABBA|The Beatles|Queen|Taylor Swift|Beyoncé|Ed Sheeran|Rihanna|Lady Gaga|Bruce Springsteen|Gasolin'|Aqua|Volbeat|D-A-D|TV-2|Shu-bi-dua|Eminem|Adele|Billie Eilish|Bob Marley|Dolly Parton|Metallica|AC/DC|Kiss|Spice Girls|Backstreet Boys|Justin Bieber|Britney Spears|Elton John|The Rolling Stones|Coldplay|Snoop Dogg|Mozart|Beethoven|Eurovision|Prince|David Bowie|Whitney Houston|Celine Dion|Bon Jovi|U2|Nirvana|Ariana Grande|Dua Lipa|Harry Styles|Bruno Mars|Shakira|Gnags|Nephew|Thomas Helmig|Sanne Salomonsen|Anne Linnet|Katy Perry|Pink|Tina Turner|Stevie Wonder|Brødrene Olsen|Kandis|Mariah Carey|Robbie Williams|Klaver|Trompet|Saxofon|Mikrofon|Karaoke|Nationalsangen|Fødselsdagssang|Mester Jakob"},
+ {id:"maerker",name:"Mærker & apps",tag:"Logoer alle kender",c:"#62DA97",w:"Coca-Cola|McDonald's|IKEA|Apple|Netflix|Nike|Adidas|Google|Tesla|Pandora|Carlsberg|Maersk|Novo Nordisk|Bang & Olufsen|Ecco|Arla|Netto|Føtex|Matas|Jysk|Flying Tiger|Joe & the Juice|Spotify|YouTube|TikTok|Instagram|Facebook|Snapchat|MobilePay|Rolex|Ferrari|Volvo|Toyota|Nutella|Haribo|PlayStation|Nintendo|Starbucks|H&M|Zara|Levi's|Red Bull|Amazon|Uber|Wolt|Vinted|Duolingo|WhatsApp|Pepsi|Samsung|Microsoft|BMW|Volkswagen|Lidl|Rema 1000|Bilka|Søstrene Grene|Normal|DSB|Airbnb|Ryanair"},
+ {id:"foelelser",name:"Følelser",tag:"Vis det med ansigtet",c:"#C58BE4",w:"Forelsket|Jaloux|Flov|Rasende|Søvnig|Bange|Stolt|Skuffet|Forvirret|Nervøs|Lettet|Misundelig|Overrasket|Kedsomhed|Ked af det|Glad|Sulten|Søsyg|Hysterisk|Fornærmet|Forkølet|Mistænksom|Begejstret|Utålmodig|Rørt|Skyldig|Fuld af energi|Ensom|Svimmel|Hjemvé|Tømmermænd|Stresset|Taknemmelig|Genert|Panisk|Sur|Afslappet|Modløs|Nysgerrig|Tørstig|Forfrossen|Svedig|Modig|Grådig|Doven|Kælen|Snobbet|Mæt|Kildig|Fræk|Tryg"},
+ {id:"transport",name:"Transport",tag:"Alt der kører, sejler og flyver",c:"#DACA62",w:"Helikopter|Luftballon|Traktor|Mejetærsker|Gaffeltruck|Metro|Letbane|Færge|Krydstogtskib|Kajak|Løbehjul|Svævebane|Rumraket|Hundeslæde|Segway|Monstertruck|Limousine|Vespa|Jetski|Rulletrappe|Elevator|Tuk-tuk|Campingvogn|Kampvogn|Ambulance|Kano|Rulleskøjter|Skateboard|Knallert|Bulldozer|Gravko|Hestevogn|Flyvende tæppe|Damplokomotiv|Isbryder|Containerskib|Taxa|Kørestol|Barnevogn|Snescooter|Trillebør|Bil|Bus|Tog|Cykel|Fly|Båd"},
+ {id:"natur",name:"Natur & rummet",tag:"Vejr, vulkaner og stjerner",c:"#62D1DA",w:"Tornado|Jordskælv|Vulkan|Nordlys|Tsunami|Hagl|Tåge|Hedebølge|Stjerneskud|Ebbe og flod|Gejser|Gletsjer|Vandfald|Ørken|Jungle|Koralrev|Grotte|Sandstorm|Oversvømmelse|Mælkevejen|Sort hul|Komet|Saturn|Jupiter|Mars|Lyn|Morgendug|Orkan|Lavine|Mudderskred|Sump|Savanne|Rimfrost|Asteroide|Venus|Neptun|Satellit|Big Bang|Stjernebillede|Bjerg|Strand|Kaktus|Mælkebøtte|Rose|Tulipan|Kogle|Sol|Regn|Sne|Vind|Sky|Blomst|Træ|Sten|Hav|Skov|Måne"},
+ {id:"toej",name:"Tøj & udklædning",tag:"Fra træsko til tutu",c:"#E283C7",w:"Smoking|Kilt|Bikini|Leggings|Hættetrøje|Stiletter|Kasket|Halstørklæde|Slips|Seler|Bælte|Vanter|Regnslag|Kimono|Toga|Jumpsuit|Pyjamas|Morgenkåbe|Solbriller|Paryk|Øreringe|Tutu|Heldragt|Snorkel og svømmefødder|Uniform|Nederdel|Skjorte|Overalls|Baret|Sandaler|Klipklapper|Sneakers|Badehætte|Kappe|Poncho|Shorts|Cardigan|Ørevarmere|Halskæde|Hue|Støvler|Jeans|T-shirt|Badedragt|Vest|Sweater|Sokker|Bukser|Kjole|Jakke|Sko|Hat"},
+ {id:"hjem",name:"Ting i hjemmet",tag:"Kig dig omkring",c:"#9FDA62",w:"Køleskab|Støvsuger|Brødrister|Sofa|Fjernbetjening|Gulvtæppe|Gardiner|Lysestage|Vaskemaskine|Strygejern|Hårtørrer|Tandbørste|Badekar|Spejl|Hoveddør|Dørklokke|Postkasse|Elkedel|Mikroovn|Saks|Hammer|Paraply|Vækkeur|Dyne|Skuffe|Nøgle|Stikkontakt|Radiator|Røgalarm|Blender|Kaffemaskine|Ostehøvl|Køkkenrulle|Gummihandsker|Tekande|Tørrestativ|Fryser|Komfur|Dørmåtte|Badeforhæng|Tørretumbler|Vasketøjskurv|Bogreol|Skohorn|Stige|Skruetrækker|Termostat|Router|Billedramme|Stearinlys|Grydelap|Stegepande|Vandhane|Kogebog|Seng|Stol|Bord|Lampe|Kop|Tallerken|Ske|Gaffel|Kniv|Toilet|Fjernsyn|Pude"},
+ {id:"barndom",name:"Barndom & leg",tag:"Frikvarter, slikpose og Tamagotchi",c:"#87A2E3",w:"Gemmeleg|Tagfat|Hoppe i elastik|Hinkeruder|Sandkasse|Gynge|Rutsjebane|Trampolin|Lego|Drage|Sæbebobler|Vandpistol|Snemand|Kælk|Udklædningskiste|Lagkage|Pakkeleg|Slå katten af tønden|Puslespil|Gummistøvler|Madpakke|Skolebus|Frikvarter|Sut|Tøjdyr|Natlampe|Slikpose|Klistermærker|Kridt|Fodboldkort|Tamagotchi|Game Boy|Pokémonkort|Hoppeborg|Ispind|Skoletaske|Penalhus|Trehjulet cykel|Sjippetov|Hula hop-ring|Kæphest|Fingermaling|Kinderæg|Lejrskole|Ansigtsmaling|Karrusel|Klodser|Yo-yo|Børnehave|Legeplads|Pixibog|Fidget spinner|Tegnefilm|Bold|Dukke|Bamse"},
+ {id:"jul",name:"Jul",tag:"Nisser, gløgg og risalamande",c:"#E3878F",w:"Juletræ|Julemanden|Rensdyr|Risengrød|Juleaften|Pebernødder|Brunkager|Klejner|Æbleskiver|Gløgg|Julehjerter|Kravlenisse|Adventskrans|Pakkekalender|Julekalender|Mandelgave|Flæskesteg|Andesteg|Rødkål|Nissehue|Kane|Mistelten|Julebag|Lucia|Julefrokost|J-dag|Snefnug|Julestjerne|Gavepapir|Kalenderlys|Grinchen|Julepynt|Engel|Julegaver|Nissepige|Julesang|Glaskugle|Juleshopping|Kranskage|Brændte mandler|Julemærker|Konfekt|Marcipangris|Nissedør|Lyskæde|Vanillekranse|Ønskeseddel|Julemarked|Krybbe|De hellige tre konger|Kirkeklokker|Nisseøl"},
+ {id:"fjol",name:"Fjollerier",tag:"Prutpuder, grimasser og pinligheder",c:"#62DA71",w:"Prutpude|Gummihøne|Klovnenæse|Bøvs|Hikke|Tissetrang|Navlefnuller|Morgenhår|Ørevoks|Snot|Fodsved|Tåfnuller|Bananskræl|Flødeskumskamp|Pudekamp|Grimasse|Underbukser|Farjoke|Tudefjæs|Skeløjet|Tungebrækker|Fjollehat|Gåsehud|Vandballon|Kagemand|Knurhår|Overskæg|Moonwalk|Luftkys|Highfive|Kildesyg|Dobbelthage|Fnis|Grineflip|Snorken|Lattergas|Mælkeskæg|Tissemyre|Klaphat|Kluntet|Kanonbombe|Maveplasker|Pille næse|Tandløs|Skaldet|Hanekam|Rygklø"},
+ {id:"klassik",name:"Klassikere",tag:"Gamle dage, gamle hits og gamle ting",c:"#CDAA7D",w:"Huset på Christianshavn|Riget|Gummi Tarzan|Krøniken|Nissebanden|Jul i Gammelby|Alletiders Jul|Pyrus|Busters verden|Mig og Charly|Pelle Erobreren|Babettes gæstebud|Gøngehøvdingen|Fiskerne|Bamses Billedbog|Kaj og Andrea|Ib Schønberg|Tommy Seebach|Melodi Grand Prix|Dansk Top|Midt om natten|Kassettebånd|Walkman|Vinylplade|Diskette|Telefonboks|Drejeskivetelefon|Teletekst|Transistorradio|Polaroid|VHS-bånd|Videobutik|Mælkemand|Folkevognsboble|Citroën 2CV|Puch Maxi|Rabatmærker|Frimærkesamling|Pac-Man|Tetris|Rubiks terning|Yatzy|Kalaha|Øllebrød|Sveskegrød|EM 1992|Roligan|Kodak|Lysbilledshow|Spejderhue|Hjemmestrik|Sixpence|Discokugle|Skulderpuder|Permanent|Plateausko|Mullet|Grammofon|Telegram|Postkort|Brevven|Lommeregner|Ugeblad"}
+];
+const KIDS = [
+ {id:"b-dyr",name:"Dyr",tag:"Fra ko til krokodille",c:"#F7C873",w:"Ko=🐄|Gris=🐷|Hest=🐴|Får=🐑|Ged=🐐|Høne=🐔|And=🦆|Kat=🐱|Hund=🐶|Kanin=🐰|Mus=🐭|Elefant=🐘|Giraf=🦒|Løve=🦁|Tiger=🐯|Abe=🐵|Zebra=🦓|Krokodille=🐊|Slange=🐍|Frø=🐸|Skildpadde=🐢|Fisk=🐟|Haj=🦈|Hval=🐳|Delfin=🐬|Blæksprutte=🐙|Pingvin=🐧|Bjørn=🐻|Ugle=🦉|Bi=🐝|Sommerfugl=🦋|Snegl=🐌|Edderkop=🕷️|Myre=🐜|Kamel=🐫|Kænguru=🦘|Panda=🐼|Ræv=🦊|Egern=🐿️|Pindsvin=🦔|Flamingo=🦩|Papegøje=🦜|Dinosaur=🦕|Ulv=🐺|Krabbe=🦀|Hjort=🦌|Muldvarp|Påfugl=🦚|Næsehorn=🦏|Odder|Gorilla=🦍|Koala=🐨|Svane=🦢|Hane=🐓|Hamster=🐹|Lama=🦙|Sæl|Skorpion=🦂"},
+ {id:"b-mad",name:"Mad & slik",tag:"Frugt, mad og søde sager",c:"#F59E9E",w:"Æble=🍎|Banan=🍌|Jordbær=🍓|Vandmelon=🍉|Appelsin=🍊|Pære=🍐|Druer=🍇|Kirsebær=🍒|Ananas=🍍|Citron=🍋|Gulerod=🥕|Agurk=🥒|Tomat=🍅|Majs=🌽|Kartoffel=🥔|Svamp=🍄|Brød=🍞|Ost=🧀|Æg=🥚|Pizza=🍕|Burger=🍔|Hotdog=🌭|Pommes frites=🍟|Spaghetti=🍝|Suppe=🍲|Pandekager=🥞|Is=🍦|Kage=🍰|Chokolade=🍫|Slikkepind=🍭|Bolsjer=🍬|Popcorn=🍿|Kiks=🍪|Donut=🍩|Mælk=🥛|Honning=🍯|Kylling=🍗|Ris=🍚|Sushi=🍣|Kokosnød=🥥|Juice=🧃|Broccoli=🥦|Avocado=🥑|Kiwi=🥝|Fersken=🍑|Taco=🌮|Bacon=🥓|Jordnødder=🥜|Vafler=🧇|Muffin=🧁|Croissant=🥐|Leverpostej|Frikadeller|Lakrids|Salat=🥗"},
+ {id:"b-leg",name:"Leg & legetøj",tag:"Bold, bamse og byggeklodser",c:"#8FD3F4",w:"Fodbold=⚽|Ballon=🎈|Bamse=🧸|Klodser=🧱|Puslespil=🧩|Trampolin|Gynge|Rutsjebane|Sandkasse|Skateboard=🛹|Cykel=🚲|Løbehjul=🛴|Kælk=🛷|Snemand=⛄|Farveblyanter=🖍️|Gemmeleg=🙈|Tagfat=🏃|Basketball=🏀|Trommer=🥁|Robot=🤖|Terning=🎲|Spillekort=🃏|Computerspil=🎮|Tryllekunster=🎩|Karrusel=🎠|Gave=🎁|Fødselsdag=🎂|Vandpistol=🔫|Dukke|Drage|Sæbebobler|Kridt|Hoppeborg|Legeplads|Tegnefilm=📺|Hula hop-ring|Sjippetov|Bowling=🎳|Skak=♟️|Tennis=🎾|Badminton=🏸|Frisbee=🥏|Lego|Modellervoks|Tusser|Kuglebane|Vippe|Telt=⛺|Hinkerude|Stopdans|Yoyo=🪀|Fangeleg|Ski=🎿"},
+ {id:"b-figurer",name:"Eventyr & tegnefilm",tag:"Prinsesser, pirater og superhelte",c:"#C9A7F5",w:"Prinsesse=👸|Konge=👑|Heks=🧙|Trold|Ildsprudende drage=🐉|Enhjørning=🦄|Havfrue=🧜|Pirat=🏴‍☠️|Ridder=🛡️|Spøgelse=👻|Superhelt=🦸|Julemanden=🎅|Tandfeen=🦷|Rødhætte|Askepot=👠|Snehvide=🍎|Pippi Langstrømpe|Peter Plys=🍯|Gurli Gris=🐷|Elsa=❄️|Olaf=⛄|Spider-Man=🕷️|Batman=🦇|Mickey Mouse=🐭|Anders And=🦆|Rasmus Klump=🐻|Bamse og Kylling=🐥|Karius og Baktus|Pinocchio|Aladdin=🧞|Nemo=🐠|Shrek|Minions|SpongeBob=🧽|Pikachu=⚡|Super Mario=🍄|Paw Patrol=🐾|Byggemand Bob=👷|Mumitrolden|Peter Pan|Simba=🦁|Dumbo=🐘|Bambi=🦌|Woody=🤠|Buzz Lightyear=🚀|Lynet McQueen=🏎️|Bluey=🐶|Rapunzel|Klokkeblomst=🧚|Den grimme ælling=🦢|Hans og Grete=🍭|Robin Hood=🏹|Kaptajn Klo|Vampyr=🧛"},
+ {id:"b-krop",name:"Krop & følelser",tag:"Peg, vis og lav ansigter",c:"#F7A8D8",w:"Næse=👃|Øre=👂|Øje=👁️|Mund=👄|Tand=🦷|Tunge=👅|Hånd=✋|Fod=🦶|Ben=🦵|Arm=💪|Mave|Hår=💇|Knæ|Albue|Ryg|Navle|Hjerte=❤️|Skæg=🧔|Glad=😀|Ked af det=😢|Vred=😠|Bange=😱|Træt=😴|Overrasket=😮|Forelsket=😍|Syg=🤒|Sulten|Genert=😳|Stolt|Kold=🥶|Varm=🥵|Svimmel=😵|Tommelfinger=👍|Hals|Skulder|Kind|Pande|Hage|Hæl|Numse=🍑|Hjerne=🧠|Knogle=🦴|Skelet=💀|Tå|Fjollet=🤪|Forvirret=😕|Nervøs=😬|Keder sig=🥱|Rolig=😌|Ulækkert=🤢|Tænker=🤔|Modig"},
+ {id:"b-mim",name:"Mim det!",tag:"Ingen ord, kun krop og lyde",c:"#9EE6B8",w:"Sove=😴|Spise=🍽️|Drikke=🥤|Svømme=🏊|Cykle=🚴|Danse=💃|Synge=🎤|Græde=😢|Kravle=👶|Klatre=🧗|Fiske=🎣|Bade=🛁|Vaske hænder=🧼|Børste tænder|Tage tøj på=👕|Gabe=🥱|Nyse=🤧|Klappe=👏|Vinke=👋|Kramme=🤗|Kaste en bold=⚾|Spille guitar=🎸|Male=🎨|Bygge=🔨|Køre bil=🚗|Flyve som en fugl=🐦|Gå som en pingvin=🐧|Hoppe som en frø=🐸|Brøle som en løve=🦁|Gø som en hund=🐶|Mjave som en kat=🐱|Løbe=🏃|Grine=😂|Skøjte=⛸️|Snorke=😪|Kysse=😘|Fløjte|Padle i kano=🛶|Skyde med bue=🏹|Spille klaver=🎹|Lave mad=🍳|Vaske op|Grave et hul|Gå på line|Bokse=🥊|Løfte noget tungt=🏋️|Ride=🏇|Jonglere=🤹|Tage et billede=📸|Ringe til nogen=📞|Hviske=🤫|Surfe=🏄"},
+ {id:"b-hjem",name:"Hjemme",tag:"Ting i huset",c:"#B5E36B",w:"Seng=🛏️|Stol=🪑|Bord|Lampe=💡|Dør=🚪|Ske=🥄|Gaffel=🍴|Tallerken=🍽️|Kop=☕|Toilet=🚽|Badekar=🛁|Sofa=🛋️|Fjernsyn=📺|Telefon=📱|Vækkeur=⏰|Nøgle=🔑|Paraply=☂️|Saks=✂️|Blyant=✏️|Bog=📖|Taske=👜|Sko=👟|Kasket=🧢|Jakke=🧥|Bukser=👖|Sokker=🧦|Briller=👓|Støvsuger|Køleskab|Tandbørste|Hue|Vanter=🧤|Pyjamas|Gummistøvler|Dyne|Pude|Ovn|Gardin|Vindue|Spejl|Håndklæde|Sæbe=🧼|Kam|Trappe|Vaskemaskine|Skraldespand=🗑️|Maleri=🖼️|Kuffert=🧳|Stearinlys=🕯️|Kniv=🔪|Gryde=🍲|Hammer=🔨|Kurv=🧺|Termometer=🌡️"},
+ {id:"b-ude",name:"Ude & trafik",tag:"Vejr, natur og køretøjer",c:"#7FDDD5",w:"Sol=☀️|Regnbue=🌈|Sne=❄️|Lyn=⚡|Træ=🌳|Blomst=🌸|Måne=🌙|Stjerne=⭐|Hus=🏠|Skole=🏫|Strand=🏖️|Skov=🌲|Bjerg=⛰️|Vulkan=🌋|Hav=🌊|Sky=☁️|Bus=🚌|Tog=🚂|Fly=✈️|Båd=⛵|Traktor=🚜|Brandbil=🚒|Politibil=🚓|Ambulance=🚑|Helikopter=🚁|Raket=🚀|Motorcykel=🏍️|Lastbil=🚚|Taxa=🚕|Vind=🌬️|Tåge=🌫️|Storm=🌪️|Bro=🌉|Ørken=🏜️|Planet=🪐|Jorden=🌍|Komet=☄️|Lyskryds=🚦|Sporvogn=🚋|Metro=🚇|Kran=🏗️|Tankstation=⛽|Mark|Skib=🚢|UFO=🛸|Kirke=⛪|Slot=🏰|Hospital=🏥|Butik=🏪|Fyrtårn|Bondegård|Park"}
+];
+// ---- kort slut ----
+// et kort kan have et billede efter "=", fx "Ko=🐄" (bruges i børneversionen)
+function prepCat(c){c.pics={}; c.words=c.w.split("|").map(x=>{const i=x.indexOf("="); if(i<0) return x; const w=x.slice(0,i); c.pics[w]=x.slice(i+1); return w})}
+CATS.forEach(prepCat); KIDS.forEach(prepCat);
+let kids=store0("pk-kids")==="1";
+function store0(k){try{return localStorage.getItem(k)}catch(e){return null}}
+const activeCats=()=>kids?KIDS:CATS;
+
+const $=id=>document.getElementById(id);
+const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+// børn og voksne har hver deres rundetid. Børn starter på 90 sek, fordi små børn forklarer langsommere.
+const timeKey=()=>kids?"pk-time-kids":"pk-time";
+const loadTime=()=>Number(store.get(timeKey()))||(kids?90:60);
+let duration=loadTime();
+// spilvarianter: samme kort, anden måde at forklare på. "Ingen tid" slutter efter et antal kort i stedet for efter tid.
+const VARIANTS={normal:{name:"Normal",tip:""},lyde:{name:"Kun lyde",tip:"Ingen ord. Forklar kun med lyde: brøl, dyt, summen …"},mim:{name:"Mim alt",tip:"Ingen ord og ingen lyde. Kun mimik og fagter."},notime:{name:"Ingen tid",tip:"Intet ur. Runden slutter efter 10 kort."}};
+const NOTIME_CARDS=10;
+let variant=VARIANTS[store.get("pk-variant")]?store.get("pk-variant"):"normal";
+// tik-tak under runden (hurtigere de sidste 10 sekunder)
+let tickOn=store.get("pk-tick")!=="off";
+// billedkort til de mindste børn: kun kort med billede, og billedet er stort
+let picMode=store.get("pk-pics")==="1";
+const picsOnly=()=>kids&&picMode;
+function playWords(c){ return picsOnly()&&c.pics&&Object.keys(c.pics).length? c.words.filter(w=>c.pics[w]) : c.words; }
+// rekorder pr. kategori og rundelængde: "kategori|60" eller "kategori|notime" -> flest rigtige
+let best={}; try{best=JSON.parse(store.get("pk-best")||"{}")||{}}catch(e){best={}}
+let ownWords=(store.get("pk-own")||"").split("\n").map(s=>s.trim()).filter(Boolean);
+// kort der allerede er vist, pr. kategori. Gemmes i browseren, så de ikke kommer igen efter genindlæsning.
+const seen={};
+try{const s=JSON.parse(store.get("pk-seen")||"{}"); Object.keys(s).forEach(k=>seen[k]=new Set(s[k]))}catch(e){}
+function seenSet(id){return seen[id]||(seen[id]=new Set())}
+function saveSeen(){const o={}; Object.keys(seen).forEach(k=>o[k]=[...seen[k]]); store.set("pk-seen",JSON.stringify(o))}
+function unseenCount(c){const u=seenSet(c.id); return playWords(c).filter(w=>!u.has(w)).length}
+// Før en ny omgang: hvis der er for få nye kort, frigives de ældst viste kort (aldrig midt i en omgang).
+// Et hurtigt hold kan nå ca. 16 kort i minuttet, så der skal være nok nye kort til hele runden.
+function perRound(){return Math.max(12,Math.ceil(duration/60*16))}
+function topUp(c){
+  const need=(teamMode()?teamCount:1)*perRound(), u=seenSet(c.id), fresh=unseenCount(c);
+  if(fresh>=need)return;
+  const pw=playWords(c); [...u].filter(w=>pw.indexOf(w)>=0).slice(0,need-fresh).forEach(w=>u.delete(w)); saveSeen();
+}
+let outOfCards=false;
+// statistik pr. kort: "kategori|ord" -> [vist, gættet]. Kort der ikke nåede at blive besvaret, tæller ikke.
+let stats={}; try{stats=JSON.parse(store.get("pk-stats")||"{}")}catch(e){stats={}}
+function statAdd(c,r,sign){
+  if(r.timeout&&!r.ok)return;
+  const k=c.id+"|"+r.w, s=stats[k]||(stats[k]=[0,0]);
+  s[0]+=sign; if(r.ok) s[1]+=sign;
+  if(s[0]<=0) delete stats[k];
+}
+function saveStats(){store.set("pk-stats",JSON.stringify(stats))}
+let statArmed=false;
+function openStats(){
+  // kort fra kategorier eller kort, der er fjernet fra spillet, vises ikke
+  const live=Object.keys(stats).filter(k=>{const i=k.indexOf("|"),c=catById(k.slice(0,i)); return c&&c.words.indexOf(k.slice(i+1))>=0});
+  const MIN=2, rows=live.map(k=>{const i=k.indexOf("|"),c=catById(k.slice(0,i)); return {w:k.slice(i+1),cat:c.name,n:stats[k][0],ok:stats[k][1]}}).filter(r=>r.n>=MIN);
+  const total=live.reduce((s,k)=>s+stats[k][0],0);
+  $("statIntro").textContent=total?("Bygger på "+total+" besvarede kort i denne browser. Kun kort vist mindst "+MIN+" gange er med."):"Ingen data endnu. Spil nogle runder, så viser listen, hvilke kort jeres gruppe synes er svære og lette.";
+  const fill=(el,list)=>{ el.textContent="";
+    if(!list.length){const li=document.createElement("li");li.className="empty";li.textContent="Ikke nok data endnu";el.appendChild(li);return}
+    list.forEach(r=>{const li=document.createElement("li");const b=document.createElement("b");b.textContent=r.w;const s=document.createElement("span");s.textContent=" · "+r.cat+" · "+r.ok+" af "+r.n+" gættet";li.appendChild(b);li.appendChild(s);el.appendChild(li)}); };
+  const rate=r=>r.ok/r.n;
+  fill($("statHard"),rows.slice().sort((a,b)=>rate(a)-rate(b)||b.n-a.n).slice(0,12));
+  fill($("statEasy"),rows.slice().sort((a,b)=>rate(b)-rate(a)||b.n-a.n).slice(0,12));
+  statArmed=false; $("statReset").className="ghost"; $("statReset").textContent="Nulstil statistik";
+  if($("statSheet").hidden) sheetOpener=document.activeElement; $("statSheet").hidden=false; $("statClose").focus();
+}
+$("statBtn").onclick=openStats;
+$("statClose").onclick=()=>closeSheet($("statSheet"));
+$("statReset").onclick=()=>{
+  if(!statArmed){statArmed=true;$("statReset").className="ghost confirm";$("statReset").textContent="Tryk igen for at slette statistikken";return}
+  stats={}; saveStats(); openStats();
+};
+let cat=null, deck=[], cur=null, results=[], timeLeft=0, endAt=0, tick=null, locked=false, playing=false;
+
+// ---------- hold og stilling ----------
+let teamCount=1, teams=[], turn=0, playTeam=-1, pendingAdvance=false;
+// cycle = den kategori alle hold skal igennem: {cat, start (holdet der startede), played: [hold], pts: {hold: point i kategorien}}
+let cycle=null;
+// goalCats = kategorier, alle hold har spillet i dette spil (til målet "Efter 3/5 kategorier")
+let goalCats=0;
+try{const d=JSON.parse(store.get("pk-teams")||"null"); if(d){teamCount=d.count||1;teams=d.teams||[];turn=d.turn||0;cycle=d.cycle||null;goalCats=d.goalCats||0;
+  // siden blev lukket på resultatskærmen: turen går videre til næste hold
+  if(d.pend>=0&&d.pend<teamCount) turn=(d.pend+1)%teamCount}}catch(e){}
+function catById(id){return id==="own"?{id:"own",name:"Egne ord",c:"#C3B8FF",words:ownWords}:(CATS.find(c=>c.id===id)||KIDS.find(c=>c.id===id))}
+function cycleOpen(){return teamMode()&&cycle&&cycle.played.length>0&&cycle.played.length<teamCount&&catById(cycle.cat)}
+// drop kategorien: point fra den fjernes, og holdet der startede den, starter den næste
+function dropCycle(){
+  if(!cycle)return;
+  Object.keys(cycle.pts||{}).forEach(i=>{if(teams[i])teams[i].score-=cycle.pts[i]});
+  if(cycle.start<teamCount) turn=cycle.start;
+  cycle=null; pendingAdvance=false; saveTeams();
+}
+function fitTeams(){
+  while(teams.length<teamCount) teams.push({name:"Hold "+(teams.length+1),score:0});
+  teams.length=teamCount; if(turn>=teamCount) turn=0;
+}
+function saveTeams(){store.set("pk-teams",JSON.stringify({count:teamCount,teams:teams,turn:turn,cycle:cycle,pend:pendingAdvance?playTeam:-1,goalCats:goalCats}))}
+fitTeams();
+const teamMode=()=>teamCount>1;
+function renderBoard(el,nowIdx){
+  el.hidden=!teamMode(); if(el.hidden)return;
+  el.textContent="";
+  const max=Math.max.apply(null,teams.map(t=>t.score));
+  teams.forEach((t,i)=>{
+    const d=document.createElement("div"); d.className="team"+(i===nowIdx?" now":"")+(max>0&&t.score===max?" lead":"");
+    const b=document.createElement("b"); b.textContent=t.score;
+    const s=document.createElement("span"); s.textContent=t.name;
+    d.appendChild(b); d.appendChild(s); el.appendChild(d);
+  });
+}
+function refreshBoards(){
+  renderBoard($("homeBoard"),turn);
+  if(!$("ready").hidden) renderBoard($("readyBoard"),turn);
+  if(!$("result").hidden) drawResult();
+}
+function advanceTurn(){ if(pendingAdvance){pendingAdvance=false; turn=(playTeam+1)%teamCount; saveTeams()} }
+document.querySelectorAll(".chip[data-teams]").forEach(ch=>ch.onclick=()=>{
+  teamCount=Number(ch.dataset.teams); cycle=null; pendingAdvance=false; goalCats=0; fitTeams(); saveTeams(); renderHome(); ch.focus();
+});
+let resetArmed=false;
+function openBoard(){
+  if($("boardSheet").hidden) sheetOpener=document.activeElement;
+  const rows=$("boardRows"); rows.textContent="";
+  teams.forEach((t,i)=>{
+    const r=document.createElement("div"); r.className="edit-row";
+    const inp=document.createElement("input"); inp.id="teamName"+i; inp.value=t.name; inp.setAttribute("aria-label","Navn på hold "+(i+1)); inp.maxLength=24;
+    inp.oninput=()=>{t.name=inp.value.trim()||("Hold "+(i+1)); saveTeams(); minus.setAttribute("aria-label","Træk et point fra "+t.name); plus.setAttribute("aria-label","Giv et point til "+t.name)};
+    let minus, plus; minus=document.createElement("button"); minus.textContent="−"; minus.setAttribute("aria-label","Træk et point fra "+t.name);
+    const sc=document.createElement("b"); sc.textContent=t.score;
+    plus=document.createElement("button"); plus.textContent="+"; plus.setAttribute("aria-label","Giv et point til "+t.name);
+    minus.onclick=()=>{t.score--; sc.textContent=t.score; saveTeams()};
+    plus.onclick=()=>{t.score++; sc.textContent=t.score; saveTeams()};
+    r.appendChild(inp); r.appendChild(minus); r.appendChild(sc); r.appendChild(plus); rows.appendChild(r);
+  });
+  resetArmed=false; $("resetBtn").className="ghost"; $("resetBtn").textContent="Nulstil point";
+  $("boardSheet").hidden=false;
+  const first=rows.querySelector("button"); if(first) first.focus();
+}
+function closeBoard(){ closeSheet($("boardSheet")); }
+$("boardBtn").onclick=openBoard;
+$("resBoardBtn").onclick=openBoard;
+$("boardClose").onclick=closeBoard;
+$("resetBtn").onclick=()=>{
+  if(!resetArmed){resetArmed=true; $("resetBtn").className="ghost confirm"; $("resetBtn").textContent="Tryk igen for at nulstille"; return}
+  teams.forEach(t=>t.score=0); turn=0; pendingAdvance=false; cycle=null; saveTeams(); openBoard();
+};
+
+// ---------- home ----------
+function nudgeLock(){const l=$("lockBar"); l.classList.remove("nudge"); void l.offsetWidth; l.classList.add("nudge"); $("lockGo").focus()}
+// kategorier spillet i dette spil: id -> antal gange. Nulstilles med "Nyt spil".
+let playedCats={}; try{playedCats=JSON.parse(store.get("pk-played")||"{}")||{}}catch(e){}
+function savePlayed(){store.set("pk-played",JSON.stringify(playedCats))}
+function markPlayed(b,id){
+  const n=playedCats[id]; if(!n) return;
+  b.classList.add("done");
+  const s=document.createElement("span"); s.className="done-badge"; s.textContent=n>1?"✓ "+n+"×":"✓ Spillet"; b.appendChild(s);
+}
+// ikon pr. kategori (ældre emoji, så de også vises på tv)
+const ICONS={dyr:"🐘",mim:"🤸",film:"🎬","dk-kendte":"👑",mad:"🍔",verden:"🌍",dk:"🏰",job:"👷",figurer:"🦸",musik:"🎸",maerker:"📱",foelelser:"😂",transport:"🚂",natur:"🌋",toej:"👗",hjem:"🛋️",barndom:"🧸",jul:"🎄",fjol:"🤪",klassik:"📻",
+  "b-dyr":"🐶","b-mad":"🍓","b-leg":"⚽","b-figurer":"🧚","b-krop":"😀","b-mim":"🤸","b-hjem":"🏠","b-ude":"🚒",own:"✏️"};
+// kort opsummering af indstillingerne på knappen, fx "Telefon · 60 sek · Ingen hold · Lyd til"
+function renderSetSum(){ const el=$("setSum"); if(!el)return;
+  el.textContent=[mode==="tv"?"Smart-tv":"Telefon", variant==="notime"?"Ingen tid":(duration===120?"2 min":duration+" sek")].concat(variant==="lyde"||variant==="mim"?[VARIANTS[variant].name]:[], (picsOnly()?["Billedkort"]:[]).concat([teamMode()?teamCount+" hold":"Ingen hold", soundOn?"Lyd til":"Lyd fra"])).join(" · "); }
+$("setBtn").onclick=()=>{ const p=$("setPanel"), open=p.hidden; p.hidden=!open; $("setBtn").setAttribute("aria-expanded",String(open));
+  if(open&&mode==="tv"){const f=p.querySelector("button"); if(f)f.focus()} };
+function renderHome(){
+  const g=$("grid"); g.textContent="";
+  const lc=cycleOpen();
+  document.querySelectorAll(".chip[data-kids]").forEach(ch=>ch.setAttribute("aria-pressed",String((ch.dataset.kids==="1")===kids)));
+  $("ruleBox").hidden=kids; $("readyRule").hidden=kids; $("leadRule").hidden=kids;
+  // versionen kan ikke skiftes midt i en kategori, ellers peger "Fortsæt" på en kategori fra den anden version
+  document.querySelectorAll(".chip[data-kids]").forEach(ch=>{ch.disabled=!!lc; ch.title=lc?"Versionen kan skiftes, når alle hold har spillet "+lc.name:""});
+  activeCats().forEach(c=>{
+    const b=document.createElement("button"); b.className="tile"+(lc&&lc.id!==c.id?" dim":""); b.style.setProperty("--c",c.c);
+    b.innerHTML="<span class='ico' aria-hidden='true'></span><h3></h3><p></p><span class='count'></span>"; markPlayed(b,c.id);
+    b.querySelector(".ico").textContent=ICONS[c.id]||"";
+    b.querySelector("h3").textContent=c.name; b.querySelector("p").textContent=c.tag;
+    const left=unseenCount(c);
+    const tot=playWords(c).length; b.querySelector(".count").textContent=left<tot? left+" af "+tot+" kort nye":tot+" kort";
+    b.onclick=()=>{ if(lc&&lc.id!==c.id) nudgeLock(); else openReady(c); }; g.appendChild(b);
+  });
+  const o=document.createElement("button"); o.className="tile own"+(lc&&lc.id!=="own"?" dim":"");
+  o.innerHTML="<span class='ico' aria-hidden='true'>"+ICONS.own+"</span><h3>Egne ord</h3><p>Lav jeres egen kategori</p><span class='count'></span>";
+  o.querySelector(".count").textContent=ownWords.length? ownWords.length+" kort":"Tom"; markPlayed(o,"own");
+  o.onclick=()=>{ if(lc&&lc.id!=="own") nudgeLock(); else if(lc) openReady(lc); else openSheet(); }; g.appendChild(o);
+  $("lockBar").hidden=!lc;
+  if(lc){
+    const missing=teams.filter((t,i)=>cycle.played.indexOf(i)<0).map(t=>t.name);
+    $("lockText").textContent=lc.name+" er i gang. Mangler: "+missing.join(", ")+".";
+    $("lockGo").textContent="Fortsæt med "+lc.name;
+    $("lockDrop").textContent="Drop kategorien"; $("lockDrop").className="chip"; dropArmed=false;
+  }
+  // samme tid for alle hold i en kategori: tiden kan ikke ændres, mens en kategori er i gang
+  document.querySelectorAll(".chip[data-time]").forEach(ch=>{ch.setAttribute("aria-pressed",String(Number(ch.dataset.time)===duration&&variant!=="notime")); ch.disabled=!!lc||variant==="notime"; ch.title=lc?"Tiden kan ændres, når alle hold har spillet "+lc.name:(variant==="notime"?"Varianten Ingen tid har intet ur":"")});
+  document.querySelectorAll(".chip[data-tick]").forEach(ch=>ch.setAttribute("aria-pressed",String((ch.dataset.tick==="on")===tickOn)));
+  // billedkort: kun i børneversionen, og låst midt i en kategori (ellers får holdene forskellige kort)
+  $("picRow").hidden=!kids;
+  document.querySelectorAll(".chip[data-pics]").forEach(ch=>{ch.setAttribute("aria-pressed",String((ch.dataset.pics==="1")===picMode)); ch.disabled=!!lc; ch.title=lc?"Kan ændres, når alle hold har spillet "+lc.name:""});
+  // varianten låses også, mens en kategori er i gang, så alle hold spiller på samme måde
+  document.querySelectorAll(".chip[data-variant]").forEach(ch=>{ch.setAttribute("aria-pressed",String(ch.dataset.variant===variant)); ch.disabled=!!lc; ch.title=lc?"Varianten kan ændres, når alle hold har spillet "+lc.name:""});
+  document.querySelectorAll(".chip[data-teams]").forEach(ch=>{ch.setAttribute("aria-pressed",String(Number(ch.dataset.teams)===teamCount)); ch.disabled=!!lc; ch.title=lc?"Antal hold kan ændres, når alle hold har spillet "+lc.name:""});
+  $("boardBtn").hidden=!teamMode();
+  $("goalRow").hidden=!teamMode();
+  document.querySelectorAll(".chip[data-goal]").forEach(ch=>ch.setAttribute("aria-pressed",String(ch.dataset.goal===goal)));
+  const gt=goalText(); $("goalNote").hidden=!gt; $("goalNote").textContent=gt;
+  $("newGameBtn").hidden=!teamMode()&&!Object.keys(playedCats).length;
+  newArmed=false; $("newGameBtn").className="chip"; $("newGameBtn").textContent="Nyt spil";
+  renderBoard($("homeBoard"),turn);
+  renderSetSum();
+}
+// Nyt selskab: nulstil point, navne, tur og kategori-lås. Viste kort og statistik beholdes,
+// så ingen får kort, de kan huske fra sidst.
+let newArmed=false;
+// keepNames: omkamp med samme hold. Ellers starter alt forfra med "Hold 1", "Hold 2" osv.
+function resetGame(keepNames){
+  if(keepNames) teams.forEach(t=>t.score=0); else teams=[];
+  turn=0; pendingAdvance=false; cycle=null; goalCats=0; fitTeams(); saveTeams(); playedCats={}; savePlayed();
+}
+$("newGameBtn").onclick=()=>{
+  const b=$("newGameBtn");
+  if(!newArmed){newArmed=true; b.className="chip confirm"; b.textContent=teamMode()?"Tryk igen: point, navne og flueben nulstilles":"Tryk igen: flueben nulstilles"; return}
+  resetGame(false); renderHome();
+  const nb=$("newGameBtn"); if(!nb.hidden) nb.focus(); else { const t=document.querySelector(".tile"); if(t) t.focus(); }
+};
+// ---------- spillets slutning ----------
+// "Først til 30" afgøres først, når alle hold har spillet kategorien, så alle har haft lige mange runder.
+let goal=store.get("pk-goal")||"inf";
+function catsDone(){return goalCats}
+function goalReached(){
+  if(!teamMode()) return false;
+  if(goal==="c3"||goal==="c5") return catsDone()>=Number(goal.slice(1));
+  if(goal==="p30") return teams.some(t=>t.score>=30);
+  return false;
+}
+function goalText(){
+  if(!teamMode()||goal==="inf") return "";
+  if(goal==="p30") return "Først til 30 point · højeste lige nu: "+Math.max.apply(null,teams.map(t=>t.score));
+  const n=Number(goal.slice(1)); return Math.min(catsDone(),n)+" af "+n+" kategorier spillet";
+}
+document.querySelectorAll(".chip[data-goal]").forEach(ch=>ch.onclick=()=>{goal=ch.dataset.goal;store.set("pk-goal",goal);renderHome();ch.focus()});
+function showWinner(){
+  const order=teams.map(t=>({t:t})).sort((a,b)=>b.t.score-a.t.score);
+  let place=0, prev=null; order.forEach((o,k)=>{ if(o.t.score!==prev){place=k+1;prev=o.t.score} o.place=place; });
+  const first=order.filter(o=>o.place===1).map(o=>o.t.name);
+  $("winTitle").textContent=first.length>1?"Uafgjort: "+first.join(" og ")+"!":first[0]+" vinder!";
+  const pod=$("podium"); pod.textContent="";
+  order.slice(0,3).forEach((o,k)=>{
+    const d=document.createElement("div"); d.className="place p"+Math.min(o.place,3); d.style.order=k===0?2:(k===1?1:3);
+    const nm=document.createElement("div"); nm.className="nm"; nm.textContent=o.t.name;
+    const pt=document.createElement("div"); pt.className="pt"; pt.textContent=o.t.score+" point";
+    const blk=document.createElement("div"); blk.className="blk"; blk.textContent=o.place;
+    d.appendChild(nm); d.appendChild(pt); d.appendChild(blk); pod.appendChild(d);
+  });
+  const rest=$("winRest"); rest.textContent="";
+  order.slice(3).forEach(o=>{const li=document.createElement("li"); li.textContent=o.place+". "+o.t.name+" · "+o.t.score; rest.appendChild(li)});
+  const cf=$("confetti"); cf.textContent=""; const cols=["#FFD23F","#2FD08A","#FF7AA8","#7CC6FE","#FF8B3D","#B79CFF"];
+  for(let i=0;i<36;i++){const s=document.createElement("i"); s.style.left=(Math.random()*100)+"%"; s.style.background=cols[i%cols.length]; s.style.animationDuration=(2.6+Math.random()*2.4)+"s"; s.style.animationDelay=(-Math.random()*4)+"s"; cf.appendChild(s)}
+  beep(523,.2); setTimeout(()=>beep(659,.2),150); setTimeout(()=>beep(784,.45),300);
+  show("winner");
+}
+$("rematchBtn").onclick=()=>{resetGame(true);goHome()};
+$("winNewBtn").onclick=()=>{resetGame(false);goHome()};
+$("winHomeBtn").onclick=goHome;
+let dropArmed=false;
+$("lockGo").onclick=()=>{const lc=cycleOpen(); if(lc) openReady(lc)};
+$("lockDrop").onclick=()=>{
+  if(!dropArmed){dropArmed=true; $("lockDrop").className="chip confirm"; $("lockDrop").textContent="Tryk igen: point fra kategorien fjernes"; return}
+  dropCycle(); renderHome(); const t=document.querySelector(".tile"); if(t)t.focus();
+};
+document.querySelectorAll(".chip[data-kids]").forEach(ch=>ch.onclick=()=>{kids=ch.dataset.kids==="1";store.set("pk-kids",kids?"1":"0");duration=loadTime();renderHome();ch.focus()});
+document.querySelectorAll(".chip[data-tick]").forEach(ch=>ch.onclick=()=>{tickOn=ch.dataset.tick==="on";store.set("pk-tick",tickOn?"on":"off");renderHome();if(tickOn)beep(1100,.04,"sine",.05);ch.focus()});
+document.querySelectorAll(".chip[data-pics]").forEach(ch=>ch.onclick=()=>{picMode=ch.dataset.pics==="1";store.set("pk-pics",picMode?"1":"0");renderHome();ch.focus()});
+document.querySelectorAll(".chip[data-variant]").forEach(ch=>ch.onclick=()=>{variant=ch.dataset.variant;store.set("pk-variant",variant);renderHome();ch.focus()});
+document.querySelectorAll(".chip[data-time]").forEach(ch=>ch.onclick=()=>{duration=Number(ch.dataset.time);store.set(timeKey(),duration);renderHome();ch.focus()});
+
+// telefon / tv
+const looksTv=/SMART-TV|SmartTV|Tizen|Web0S|webOS|NetCast|BRAVIA|Android TV|AFT[A-Z]|CrKey|HbbTV|VIDAA/i.test(navigator.userAgent);
+let mode=store.get("pk-mode")||(looksTv?"tv":"phone");
+function applyMode(){
+  const tv=mode==="tv";
+  document.documentElement.classList.toggle("tv",tv);
+  document.querySelectorAll(".chip[data-mode]").forEach(c=>c.setAttribute("aria-pressed",String(c.dataset.mode===mode)));
+  $("howPhone").hidden=tv; $("howTv").hidden=!tv;
+  $("readyHead").textContent=tv?"Gætteren stiller sig med ryggen til tv'et":"Hold telefonen mod panden";
+  $("readyText").textContent=tv?"Fjernbetjening: OK, ↑ eller → er rigtigt. ↓ eller ← er pas. Prøv en pil nu for at teste, og tryk OK for at starte.":"Vend den på langs, så dine venner kan læse ordet. Tryk start, og løft den op.";
+  renderSetSum();
+  $("passZone").textContent=tv?"← ↓  Pas":"Pas"; $("yesZone").textContent=tv?"Rigtigt  OK ↑ →":"Rigtigt";
+}
+document.querySelectorAll(".chip[data-mode]").forEach(ch=>ch.onclick=()=>{mode=ch.dataset.mode;store.set("pk-mode",mode);applyMode();ch.focus()});
+
+let quietUntil=0, QUIET_MS=900; // kort pause efter resultat/vinder, så et tryk fra runden ikke trykker videre
+function show(id){
+  if(id!=="countdown"&&cdTimer){clearInterval(cdTimer);cdTimer=null;starting=false}
+  if(id==="result"||id==="winner") quietUntil=performance.now()+QUIET_MS;
+  ["ready","countdown","play","result","winner"].forEach(s=>$(s).hidden=s!==id);$("home").hidden=!!id;
+  try{document.activeElement.blur()}catch(e){}
+  const f={ready:"startBtn",result:"againBtn",winner:"rematchBtn"}[id]; if(f)$(f).focus();
+}
+function goHome(){if(resume){finishResume();return} stopGame(false);advanceTurn();exitFull();show(null);renderHome();window.scrollTo(0,0);if(mode==="tv"){const t=[...document.querySelectorAll(".tile")].find(x=>cat&&x.querySelector("h3").textContent===cat.name)||document.querySelector(".tile");if(t)t.focus()}}
+document.querySelectorAll("[data-home]").forEach(b=>b.onclick=goHome);
+
+function paint(c){["ready","countdown","play","result"].forEach(s=>{$(s).style.setProperty("--bg",c.c);$(s).style.setProperty("--fg","#16132B")})}
+function openReady(c){
+  resume=null; $("keyTest").textContent=""; $("keyTest").className="keytest"; $("startBtn").textContent="Start"; $("readyBack").textContent="Tilbage"; $("readyHead").hidden=false; $("readyText").hidden=false;
+  cat=c;paint(c);$("readyCat").textContent=c.name;
+  if(teamMode()){
+    if(!cycle||cycle.cat!==c.id||cycle.played.length>=teamCount){ cycle={cat:c.id,start:turn,played:[],pts:{},variant:variant}; saveTeams(); }
+    else if(!cycle.played.length){ cycle.variant=variant; saveTeams(); }
+    else if(cycle.variant&&VARIANTS[cycle.variant]) variant=cycle.variant;
+    if(!cycle.played.length) topUp(c);
+  } else topUp(c);
+  const left=unseenCount(c);
+  $("readyLeft").textContent=(left?left+" nye kort klar":"Ingen nye kort tilbage i kategorien")+(teamMode()?" · hold "+(cycle.played.length+1)+" af "+teamCount+" i "+c.name:"");
+  $("readyTurn").hidden=!teamMode(); if(teamMode()) $("readyTurn").textContent=teams[turn].name+" skal gætte";
+  renderBoard($("readyBoard"),turn);
+  showVariant();
+  show("ready");
+}
+// varianten vises på klar-skærmen. "Sig ikke ord fra kortet" skjules, når der slet ikke må tales.
+function showVariant(){ const v=VARIANTS[variant]; $("readyVar").hidden=variant==="normal"; $("readyVar").textContent=v.name+": "+v.tip; $("readyRule").hidden=kids||variant==="lyde"||variant==="mim"; }
+
+// ---------- own words ----------
+let sheetOpener=null;
+function closeSheet(sh){ sh.hidden=true; if(sh.id==="boardSheet") refreshBoards();
+  const o=sheetOpener; sheetOpener=null; if(o&&o.offsetParent) o.focus(); else { const t=document.querySelector(".tile"); if(t&&!$("home").hidden) t.focus(); } }
+function openSheet(){sheetOpener=document.activeElement;$("ownText").value=ownWords.join("\n");$("ownErr").textContent="";$("sheet").hidden=false;$("ownText").focus()}
+$("ownCancel").onclick=()=>closeSheet($("sheet"));
+$("ownPlay").onclick=()=>{
+  const w=$("ownText").value.split("\n").map(s=>s.trim()).filter(Boolean);
+  if(w.length<5){$("ownErr").textContent="Skriv mindst 5 ord, ét pr. linje.";return}
+  ownWords=[...new Set(w)];store.set("pk-own",ownWords.join("\n"));$("sheet").hidden=true;
+  openReady({id:"own",name:"Egne ord",c:"#C3B8FF",words:ownWords});
+};
+
+// ---------- sound ----------
+let ac=null;
+// nyt kort glider ind; animationen genstartes ved at fjerne og tilføje klassen
+function showWord(w,dir){const el=$("word"); el.textContent="";
+  const pic=cat&&cat.pics&&cat.pics[w]; if(pic){const s=document.createElement("span"); s.className="pic"; s.setAttribute("aria-hidden","true"); s.textContent=pic; el.appendChild(s)}
+  el.appendChild(document.createTextNode(w)); el.classList.toggle("long",w.length>16); el.classList.toggle("haspic",!!pic); el.classList.toggle("bigpic",!!pic&&picsOnly()); el.classList.remove("in","back"); void el.offsetWidth; el.classList.add(dir)}
+let soundOn=store.get("pk-sound")!=="off";
+function applySound(){document.querySelectorAll(".chip[data-sound]").forEach(c=>c.setAttribute("aria-pressed",String((c.dataset.sound==="on")===soundOn))); renderSetSum()}
+document.querySelectorAll(".chip[data-sound]").forEach(ch=>ch.onclick=()=>{soundOn=ch.dataset.sound==="on";store.set("pk-sound",soundOn?"on":"off");applySound();if(soundOn)beep(660,.15);ch.focus()});
+// bløde toner: sinus med kort optoning (ingen klik) og blid udtoning
+function beep(f,d=.12,type="sine",v=.12){if(!soundOn)return;try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state==="suspended")ac.resume();const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime;o.type=type;o.frequency.value=f;g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(v,t+.015);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d+.02)}catch(e){}}
+const sYes=()=>{beep(523,.18);setTimeout(()=>beep(784,.3),110)};
+const sNo=()=>{beep(392,.16,"sine",.09);setTimeout(()=>beep(330,.26,"sine",.09),120)};
+
+// ---------- game ----------
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function buildDeck(){
+  const used=seenSet(cat.id);
+  return shuffle(playWords(cat).filter(w=>!used.has(w)));
+}
+let wakeLock=null;
+// fuld skærm på telefonen (som i app-versionerne), så adresselinjen ikke fylder, og skærmen kan låses på langs
+function enterFull(){ if(mode==="tv")return null; try{const d=document.documentElement,f=d.requestFullscreen||d.webkitRequestFullscreen; if(f&&!document.fullscreenElement&&!document.webkitFullscreenElement){const p=f.call(d); if(p&&p.catch){p.catch(()=>{}); return p}}}catch(e){} return null }
+function exitFull(){ try{const f=document.exitFullscreen||document.webkitExitFullscreen; if((document.fullscreenElement||document.webkitFullscreenElement)&&f){const p=f.call(document); if(p&&p.catch)p.catch(()=>{})}}catch(e){} }
+let starting=false, cdTimer=null; // dobbelttryk eller OK holdt nede må ikke starte to nedtællinger
+async function startFlow(){
+  if(starting||playing)return; starting=true;
+  const fs=enterFull(); // skal ske straks ved trykket, før der ventes på noget
+  beep(1,.01,"sine",.001); // låser lyd op på mobil
+  enableTilt();
+  try{if(navigator.wakeLock)wakeLock=await navigator.wakeLock.request("screen")}catch(e){}
+  // skærmen kan kun låses på langs i fuld skærm, så der ventes på den først
+  try{if(fs)await fs}catch(e){}
+  try{if(screen.orientation&&screen.orientation.lock)await screen.orientation.lock("landscape")}catch(e){}
+  if(!resume){deck=buildDeck();results=[];}
+  show("countdown");let n=3;$("cdNum").textContent=n;beep(520,.15,"sine",.1);
+  cdTimer=setInterval(()=>{n--; if(n>0){$("cdNum").textContent=n;beep(520,.15,"sine",.1)}else{clearInterval(cdTimer);beep(784,.3);begin()}},1000);
+}
+$("startBtn").onclick=startFlow;
+document.addEventListener("visibilitychange",async()=>{ if(document.visibilityState==="visible"&&playing&&navigator.wakeLock){ try{wakeLock=await navigator.wakeLock.request("screen")}catch(e){} } });
+
+function begin(){
+  const r=resume; resume=null; starting=false; clearInterval(tick);
+  show("play");playing=true;locked=false;timeLeft=duration;endAt=performance.now()+(r?r.left:duration*1000);
+  playTeam=r?r.team:(teamMode()?turn:-1);
+  $("teamPill").hidden=playTeam<0; if(playTeam>=0) $("teamPill").textContent=teams[playTeam].name;
+  $("undoBtn").disabled=!(r&&results.length); outOfCards=false; $("playCat").textContent=cat.name+(variant!=="normal"?" · "+VARIANTS[variant].name:"");
+  $("ring").setAttribute("aria-label",variant==="notime"?"Kort tilbage":"Tid tilbage"); $("ring").classList.toggle("cards",variant==="notime");
+  $("scorePill").textContent=r?results.filter(x=>x.ok).length:"0";
+  if(r&&r.cur){cur=r.cur; showWord(cur,"in"); saveRound()} else {cur=null; next()}
+  let lastSec=duration, lastHalf=-1;
+  tick=setInterval(()=>{
+    if(variant==="notime"){ // intet ur: ringen viser, hvor mange kort der er tilbage
+      const k=Math.max(0,NOTIME_CARDS-results.length); $("timePill").textContent=k; $("ring").classList.toggle("low",k<=2);
+      $("ringProg").style.strokeDashoffset=(119.38*(1-k/NOTIME_CARDS)).toFixed(2); return; }
+    const ms=endAt-performance.now(); const s=Math.max(0,Math.ceil(ms/1000));
+    $("timePill").textContent=s; $("ring").classList.toggle("low",s<=10);
+    $("ringProg").style.strokeDashoffset=(119.38*(1-Math.max(0,ms/(duration*1000)))).toFixed(2);
+    if(s!==lastSec){lastSec=s;saveRound();if(s<=5&&s>0)beep(880,.09,"sine",.06)}
+    const half=Math.floor(ms/500); // tik hvert sekund, to gange i sekundet de sidste 10 sekunder (de sidste 5 har deres egen bip)
+    if(half!==lastHalf){ const first=lastHalf<0; lastHalf=half; if(!first&&tickOn&&s>5&&(s<=10||half%2===0)) beep(s<=10?1320:1100,.035,"sine",s<=10?.05:.035); }
+    if(ms<=0)stopGame(true);
+  },100);
+}
+function next(){
+  // ingen gentagelser: løber kategorien tør, slutter runden i stedet for at vise gamle kort
+  if(variant==="notime"&&results.length>=NOTIME_CARDS){cur=null; stopGame(true); return}
+  if(!deck.length){cur=null; outOfCards=true; stopGame(true); return}
+  cur=deck.pop(); seenSet(cat.id).add(cur); saveSeen(); showWord(cur,"in"); saveRound();
+}
+function answer(ok){
+  if(!playing||locked)return; locked=true;
+  results.push({w:cur,ok}); saveRound(); ok?sYes():sNo();
+  $("scorePill").textContent=results.filter(r=>r.ok).length;
+  $("undoBtn").disabled=false;
+  const f=document.createElement("div");f.className="flash "+(ok?"yes":"no");f.textContent=ok?"Rigtigt!":"Pas";document.body.appendChild(f);
+  try{if(navigator.vibrate)navigator.vibrate(ok?60:[40,40,40])}catch(e){}
+  setTimeout(()=>{f.remove();if(playing){next();locked=false;tiltArmed=false}},650);
+}
+function stopGame(showResult){
+  if(!playing&&!showResult)return;
+  const was=playing; playing=false; clearInterval(tick); clearRound();
+  try{if(wakeLock)wakeLock.release()}catch(e){} wakeLock=null;
+  try{if(screen.orientation&&screen.orientation.unlock)screen.orientation.unlock()}catch(e){}
+  if(showResult&&was){beep(523,.25);setTimeout(()=>beep(392,.25),180);setTimeout(()=>beep(262,.5),360);renderResult()}
+}
+// fortryd: sidste svar tages tilbage, og ordet vises igen
+function undo(){
+  if(!playing||locked||!results.length)return;
+  const r=results.pop(); if(cur) deck.push(cur);
+  cur=r.w;
+  $("scorePill").textContent=results.filter(x=>x.ok).length;
+  $("undoBtn").disabled=!results.length;
+  locked=true; beep(440,.15); showWord(cur,"back"); saveRound();
+  const f=document.createElement("div");f.className="flash back";f.textContent="Fortrudt";document.body.appendChild(f);
+  setTimeout(()=>{f.remove();locked=false;tiltArmed=false},450);
+}
+$("stopBtn").onclick=()=>{stopGame(true)};
+$("undoBtn").onclick=undo;
+$("passZone").onclick=()=>answer(false);
+$("yesZone").onclick=()=>answer(true);
+
+function renderResult(){
+  if(cur&&!results.some(r=>r.w===cur)) results.push({w:cur,ok:false,timeout:true});
+  if(playTeam>=0&&teams[playTeam]){
+    const n=results.filter(r=>r.ok).length;
+    teams[playTeam].score+=n; pendingAdvance=true;
+    if(cycle){ if(cycle.played.indexOf(playTeam)<0) cycle.played.push(playTeam); cycle.pts[playTeam]=(cycle.pts[playTeam]||0)+n; }
+    saveTeams();
+  }
+  // flueben på forsiden: når alle hold har spillet kategorien (eller efter en runde uden hold)
+  const finished=teamMode()? !!(cycle&&cycle.played.length>=teamCount) : true;
+  if(finished){ playedCats[cat.id]=(playedCats[cat.id]||0)+1; savePlayed(); if(teamMode()){goalCats++; saveTeams();} }
+  resDropArmed=false;
+  recKey=cat.id+"|"+(variant==="notime"?"notime":duration)+(picsOnly()?"|pics":""); recPrev=best[recKey]||0;
+  results.forEach(r=>statAdd(cat,r,1)); saveStats();
+  drawResult(); show("result");
+}
+let resDropArmed=false, recKey=null, recPrev=0;
+// "Mim det!" skal ikke have et punktum mere
+const dot=s=>/[.!?]$/.test(s)?s:s+".";
+function drawResult(){
+  const n=results.filter(r=>r.ok).length, tm=playTeam>=0&&teams[playTeam];
+  $("resCat").textContent=(tm?tm.name+" · ":"")+cat.name+" · "+(variant==="notime"?NOTIME_CARDS+" kort, ingen tid":duration+" sek")+(variant==="lyde"||variant==="mim"?" · "+VARIANTS[variant].name:"");
+  $("resScore").textContent=n;
+  $("resText").textContent=n===1?"rigtigt svar":"rigtige svar";
+  // rekord: følger med, hvis et svar rettes på resultatskærmen
+  if(recKey){ best[recKey]=Math.max(recPrev,n); if(!best[recKey]) delete best[recKey]; store.set("pk-best",JSON.stringify(best));
+    const rec=$("resRecord"), lbl=cat.name+" ("+(variant==="notime"?NOTIME_CARDS+" kort":duration+" sek")+")";
+    if(n>recPrev&&n>0){ rec.textContent="🏆 Ny rekord i "+lbl+"!"+(recPrev?" Den gamle var "+recPrev+".":""); rec.className="record new"; }
+    else { rec.textContent="Rekord i "+lbl+": "+recPrev; rec.className="record"; }
+    rec.hidden=!(n>0||recPrev>0); }
+  const l=$("resList");l.textContent="";
+  results.forEach((r,i)=>{
+    const b=document.createElement("button");b.className=r.ok?"ok":"no";b.textContent=r.w;
+    b.setAttribute("aria-pressed",String(r.ok));
+    b.onclick=()=>{ statAdd(cat,r,-1); r.ok=!r.ok; statAdd(cat,r,1); saveStats(); const d=r.ok?1:-1;
+      if(tm){tm.score+=d; if(cycle&&cycle.cat===cat.id) cycle.pts[playTeam]=(cycle.pts[playTeam]||0)+d; saveTeams()}
+      drawResult(); $("resList").children[i].focus(); };
+    l.appendChild(b);
+  });
+  renderBoard($("resBoard"),playTeam);
+  $("resBoardBtn").hidden=!tm;
+
+  const again=$("againBtn"), other=$("catBtn"), note=[];
+  if(outOfCards) note.push(dot("Der er ikke flere nye kort i "+cat.name));
+  if(tm&&cycle){
+    const done=cycle.played.length>=teamCount, empty=unseenCount(cat)===0;
+    const nextTeam=teams[(playTeam+1)%teamCount];
+    if(!done&&!empty){
+      note.push(cat.name+": "+cycle.played.length+" af "+teamCount+" hold har spillet.");
+      again.textContent="Næste: "+nextTeam.name; again.onclick=()=>{advanceTurn();openReady(cat)};
+      other.textContent=resDropArmed?"Tryk igen: point fra "+cat.name+" fjernes":"Drop kategorien";
+      other.className=resDropArmed?"ghost confirm":"ghost";
+      other.onclick=()=>{ if(!resDropArmed){resDropArmed=true;drawResult();$("catBtn").focus();return}
+        dropCycle(); goHome(); };
+    } else {
+      if(!done) note.push("De sidste hold kan ikke få nye kort i "+cat.name+", så vælg en ny kategori.");
+      else note.push(dot("Alle hold har spillet "+cat.name));
+      if(done&&goalReached()){
+        note.push("Spillet er slut!");
+        again.textContent="Se vinderen"; again.onclick=()=>{cycle=null;saveTeams();showWinner()};
+        other.textContent="Fortsæt alligevel"; other.className="ghost";
+        other.onclick=()=>{cycle=null;saveTeams();goHome()};
+      } else {
+        again.textContent="Vælg ny kategori"; again.onclick=()=>{cycle=null;saveTeams();goHome()};
+        other.textContent="Spil "+cat.name+" igen"; other.className="ghost";
+        other.onclick=()=>{advanceTurn();cycle=null;saveTeams();openReady(cat)};
+      }
+    }
+  } else {
+    again.textContent="Spil igen"; again.onclick=()=>openReady(cat);
+    other.textContent="Vælg kategori"; other.className="ghost"; other.onclick=goHome;
+  }
+  $("resNote").hidden=!note.length; $("resNote").textContent=note.join(" ");
+}
+
+// swipe + tastatur
+let sx=null;
+$("play").addEventListener("touchstart",e=>{sx=e.touches[0].clientX},{passive:true});
+$("play").addEventListener("touchend",e=>{if(sx==null)return;const dx=e.changedTouches[0].clientX-sx;sx=null;if(Math.abs(dx)>70){e.preventDefault();answer(dx>0)}});
+// fjernbetjening: Samsung Tizen tilbage=10009, LG webOS tilbage=461, farveknapper rød=403 grøn=404
+// Mange tv-browsere sender kun keyCode (eller gamle navne som "Left"), så vi oversætter alt til én betydning.
+const YES_CODES=[39,38,13,32,404,415,250,179,427,33,176], NO_CODES=[37,40,403,19,428,34,177], BACK=[10009,461,27,166];
+const UNDO_CODES=[405,406,8], UNDO_KEYS=["ColorF2Yellow","ColorF3Blue","Backspace","z","Z"];
+const YES_KEYS=["ArrowRight","Right","ArrowUp","Up","Enter"," ","Spacebar","ColorF1Green","MediaPlay","MediaPlayPause","ChannelUp","PageUp","MediaTrackNext"];
+const NO_KEYS=["ArrowLeft","Left","ArrowDown","Down","ColorF0Red","MediaPause","ChannelDown","PageDown","MediaTrackPrevious"];
+function meaning(e){
+  const k=e.keyCode||e.which||0, n=e.key||"";
+  if(BACK.includes(k)||n==="Escape"||n==="GoBack"||n==="BrowserBack")return "back";
+  if(UNDO_KEYS.includes(n)||UNDO_CODES.includes(k))return "undo";
+  if(YES_KEYS.includes(n)||YES_CODES.includes(k))return "yes";
+  if(NO_KEYS.includes(n)||NO_CODES.includes(k))return "no";
+  return null;
+}
+const ARROW={37:"ArrowLeft",38:"ArrowUp",39:"ArrowRight",40:"ArrowDown",Left:"ArrowLeft",Up:"ArrowUp",Right:"ArrowRight",Down:"ArrowDown"};
+["click","touchend"].forEach(t=>document.addEventListener(t,e=>{ if(performance.now()<quietUntil&&e.target.closest&&e.target.closest("#result,#winner")){e.stopPropagation();e.preventDefault()} },true));
+document.addEventListener("keyup",e=>{ if(performance.now()<quietUntil&&!playing) e.preventDefault(); },true);
+document.addEventListener("keydown",e=>{
+  const k=e.keyCode||e.which||0, m=meaning(e);
+  if(performance.now()<quietUntil&&!playing&&m!=="back"){e.preventDefault();return}
+  if(e.repeat&&(playing||!$("ready").hidden||!$("result").hidden||!$("winner").hidden)){e.preventDefault();return}
+  const dir0=ARROW[e.key]||(String(e.key||"").indexOf("Arrow")===0?e.key:null)||ARROW[k];
+  const sh=[$("sheet"),$("boardSheet"),$("statSheet")].filter(s=>!s.hidden)[0];
+  if(sh){
+    if(m==="back"){e.preventDefault(); closeSheet(sh); return}
+    const tag=document.activeElement&&document.activeElement.tagName;
+    if(dir0&&tag!=="TEXTAREA"&&(tag!=="INPUT"||dir0==="ArrowUp"||dir0==="ArrowDown")){ if(spatial(dir0,sh)) e.preventDefault(); }
+    return;
+  }
+  if(playing){
+    if(m){e.preventDefault(); if(m==="back")stopGame(true); else if(m==="undo")undo(); else answer(m==="yes")}
+    return;
+  }
+  if(!$("countdown").hidden)return;
+  if(!$("ready").hidden){
+    const t=$("keyTest");
+    if(m==="undo"){t.textContent="Den knap giver FORTRYD";t.className="keytest";e.preventDefault();return}
+    if(m==="yes"&&k!==13&&k!==32){t.textContent="Den knap giver RIGTIGT";t.className="keytest yes";e.preventDefault();return}
+    if(m==="no"){t.textContent="Den knap giver PAS";t.className="keytest no";e.preventDefault();return}
+    if(!m){t.textContent="Den knap kender spillet ikke (kode "+k+")";t.className="keytest";return}
+  }
+  if(m==="back"&&$("home").hidden){e.preventDefault();goHome();return}
+  const dir=ARROW[e.key]||(String(e.key||"").indexOf("Arrow")===0?e.key:null)||ARROW[k];
+  if(dir){ if(spatial(dir)) e.preventDefault(); }
+});
+
+// piletaster flytter fokus til nærmeste knap i den retning (til tv-fjernbetjening)
+function spatial(dir,root){
+  const vis=[...(root||document).querySelectorAll("button, input, summary")].filter(b=>b.offsetParent!==null&&!b.closest("[hidden]")&&!b.classList.contains("zone"));
+  const a=document.activeElement;
+  if(vis.indexOf(a)<0){if(vis[0])vis[0].focus();return true}
+  const r=a.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;
+  let best=null,bd=Infinity;
+  vis.forEach(b=>{ if(b===a)return; const q=b.getBoundingClientRect(),x=q.left+q.width/2,y=q.top+q.height/2,dx=x-cx,dy=y-cy;
+    const horiz=dir==="ArrowLeft"||dir==="ArrowRight";
+    // afstand i pilens retning: fra kant til kant (næste række vinder over en bred knap længere væk)
+    const main={ArrowRight:q.left-r.right,ArrowLeft:r.left-q.right,ArrowDown:q.top-r.bottom,ArrowUp:r.top-q.bottom}[dir];
+    // tværafstand måles til nærmeste kant, så brede elementer (fx reglen) også kan nås
+    const cross=horiz?Math.max(0,q.top-cy,cy-q.bottom):Math.max(0,q.left-cx,cx-q.right);
+    // til siden: kun elementer på samme linje (ellers hopper fokus skråt ned i en anden del af siden)
+    const ok={ArrowRight:dx>4&&cross<=r.height/2,ArrowLeft:dx<-4&&cross<=r.height/2,ArrowDown:dy>4,ArrowUp:dy<-4}[dir];
+    if(!ok)return;
+    const d=Math.max(0,main)*2+cross+Math.abs(horiz?dx:dy)*.01; if(d<bd){bd=d;best=b} });
+  if(best){best.focus();best.scrollIntoView({block:"nearest",behavior:"smooth"});return true}
+  return false;
+}
+
+// vip-styring (tyngdekraft vinkelret på skærmen)
+let tiltArmed=false, tiltOn=false;
+const iOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+function onMotion(e){
+  const g=e.accelerationIncludingGravity; if(!g||g.z==null||!playing||locked)return;
+  const z=iOS?-g.z:g.z; // Android: +9.8 når skærmen vender op
+  if(Math.abs(z)<3){tiltArmed=true;return}
+  if(!tiltArmed)return;
+  if(z<-6.5){tiltArmed=false;answer(true)}   // skærm mod gulvet = rigtigt
+  else if(z>6.5){tiltArmed=false;answer(false)} // skærm mod loftet = pas
+}
+async function enableTilt(){
+  if(tiltOn||!("DeviceMotionEvent" in window))return;
+  try{ if(typeof DeviceMotionEvent.requestPermission==="function"){ if(await DeviceMotionEvent.requestPermission()!=="granted")return } }catch(e){return}
+  window.addEventListener("devicemotion",onMotion); tiltOn=true;
+}
+
+// ---------- afbrudt runde ----------
+// Runden gemmes løbende, så den kan fortsætte, hvis siden genindlæses (fx hvis telefonen lukker browseren).
+// Tiden står stille, mens siden er væk.
+let resume=null;
+function saveRound(){ if(!playing||!cat)return;
+  store.set("pk-round",JSON.stringify({cat:cat.id,kids:kids,dur:duration,team:playTeam,deck:deck,cur:cur,results:results,variant:variant,left:Math.max(0,endAt-performance.now())})); }
+function clearRound(){ try{localStorage.removeItem("pk-round")}catch(e){} }
+document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="hidden") saveRound(); });
+addEventListener("pagehide",saveRound);
+function finishResume(){ resume=null; outOfCards=false; clearRound(); $("readyHead").hidden=false; $("readyText").hidden=false; renderResult(); }
+function restoreRound(){
+  let r=null; try{r=JSON.parse(store.get("pk-round")||"null")}catch(e){}
+  if(!r||!Array.isArray(r.deck)||!Array.isArray(r.results)){clearRound();return}
+  kids=!!r.kids; store.set("pk-kids",kids?"1":"0");
+  const c=catById(r.cat); if(!c){clearRound();return}
+  cat=c; duration=r.dur||duration; deck=r.deck.filter(w=>c.words.indexOf(w)>=0); results=r.results; cur=r.cur; playTeam=teamMode()&&r.team>=0&&r.team<teamCount?r.team:-1;
+  variant=VARIANTS[r.variant]?r.variant:"normal";
+  resume={left:r.left,team:playTeam,cur:r.cur};
+  paint(c); renderHome();
+  if((r.left<1500&&variant!=="notime")||!r.cur){ finishResume(); return; } // tiden var næsten gået: vis resultatet
+  const n=results.filter(x=>x.ok).length;
+  $("readyCat").textContent=c.name;
+  $("readyTurn").hidden=playTeam<0; if(playTeam>=0) $("readyTurn").textContent=teams[playTeam].name+" gætter";
+  $("readyLeft").textContent="Runden blev afbrudt · "+(variant==="notime"?Math.max(0,NOTIME_CARDS-results.length)+" kort":Math.ceil(r.left/1000)+" sek")+" tilbage · "+n+" rigtige indtil nu";
+  showVariant();
+  $("readyHead").hidden=true; $("readyText").hidden=true;
+  $("startBtn").textContent="Fortsæt runden"; $("readyBack").textContent="Afslut runden";
+  renderBoard($("readyBoard"),playTeam);
+  show("ready");
+}
+
+applyMode();
+applySound();
+renderHome();
+restoreRound();
+if(mode==="tv"&&!$("home").hidden&&document.querySelector(".tile")) document.querySelector(".tile").focus();
+</script>
+
+<script>if("serviceWorker" in navigator&&window.isSecureContext&&/^https?:/.test(location.protocol))addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}))</script>
+</body>
+</html>
